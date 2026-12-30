@@ -3,15 +3,42 @@ extends RefCounted
 ## Small mesh + material construction helpers.
 
 
+static var _dnrm: Texture2D = null
+static var _drough: Texture2D = null
+
+
+static func _load_detail() -> void:
+	if _dnrm == null:
+		_dnrm = load("res://assets/textures/detail_normal.png")
+		_drough = load("res://assets/textures/detail_rough.png")
+
+
 static func mat(color: Color, rough := 0.85, metal := 0.0, emis := Color(0, 0, 0), energy := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
-	m.roughness = rough
+	m.roughness = clampf(rough * 1.12, 0.0, 1.0)
 	m.metallic = metal
 	if energy > 0.0:
 		m.emission_enabled = true
 		m.emission = emis
 		m.emission_energy_multiplier = energy
+		m.metallic_specular = 0.7
+		return m
+	# micro surface detail on every solid surface: triplanar normal + roughness breakup
+	_load_detail()
+	if _dnrm != null:
+		m.normal_enabled = true
+		m.normal_texture = _dnrm
+		m.normal_scale = 0.42 if metal > 0.4 else 0.62
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3(0.55, 0.55, 0.55)
+	if _drough != null:
+		m.roughness_texture = _drough
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	# wet and polished materials get tighter highlights
+	if metal > 0.4:
+		m.metallic_specular = 0.75
 	return m
 
 
@@ -28,10 +55,40 @@ static func pbr_mat(alb: String, nrm := "", color := Color.WHITE, rough := 0.85,
 		if nt != null:
 			m.normal_enabled = true
 			m.normal_texture = nt
-			m.normal_scale = 1.0
+			m.normal_scale = 1.35
+	_load_detail()
+	if _drough != null:
+		m.roughness = clampf(rough * 1.10, 0.0, 1.0)
+		m.roughness_texture = _drough
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		m.ao_enabled = true
+		m.ao_texture = _drough
+		m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		m.ao_light_affect = 0.3
 	m.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return m
+
+
+static func add_blob_shadow(parent: Node3D, size := 2.0, opacity := 0.55) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	mi.mesh = q
+	mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	mi.position = Vector3(0.0, 0.07, 0.0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.0, 0.0, 0.0, opacity)
+	m.albedo_texture = load("res://assets/textures/blob_shadow.png")
+	m.disable_receive_shadows = true
+	m.render_priority = 1
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.name = "BlobShadow"
+	parent.add_child(mi)
+	return mi
 
 
 static func add_box(parent: Node3D, size: Vector3, pos: Vector3, m: Material, rot_deg := Vector3.ZERO, nm := "Box") -> MeshInstance3D:
@@ -203,4 +260,5 @@ static func st_rock(st: SurfaceTool, center: Vector3, radius: float, squash: Vec
 
 static func commit(st: SurfaceTool) -> ArrayMesh:
 	st.index()
+	st.generate_tangents()
 	return st.commit()

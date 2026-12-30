@@ -59,8 +59,8 @@ func _ready() -> void:
 	env.glow_strength = 0.95
 	env.glow_bloom = 0.06
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
-	env.glow_hdr_threshold = 1.05
-	env.glow_hdr_scale = 2.0
+	env.glow_hdr_threshold = 0.95
+	env.glow_hdr_scale = 2.2
 	env.set_glow_level(1, 0.0)
 	env.set_glow_level(2, 0.6)
 	env.set_glow_level(3, 1.0)
@@ -73,11 +73,11 @@ func _ready() -> void:
 	env.ssao_light_affect = 0.15
 	env.fog_enabled = true
 	env.fog_sky_affect = 0.35
-	env.fog_aerial_perspective = 0.0
-	env.fog_sun_scatter = 0.15
+	env.fog_aerial_perspective = 0.45
+	env.fog_sun_scatter = 0.22
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.06
-	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.10
+	env.adjustment_contrast = 1.06
 	env.adjustment_brightness = 1.0
 	we = WorldEnvironment.new()
 	we.environment = env
@@ -91,10 +91,10 @@ func _ready() -> void:
 	sun.directional_shadow_max_distance = 95.0
 	sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_fade_start = 0.85
-	sun.shadow_bias = 0.05
-	sun.shadow_normal_bias = 1.6
-	sun.shadow_blur = 1.2
-	sun.light_angular_distance = 0.9
+	sun.shadow_bias = 0.035
+	sun.shadow_normal_bias = 1.2
+	sun.shadow_blur = 1.7
+	sun.light_angular_distance = 1.35
 	sun.light_cull_mask = 0xFFFFF
 	add_child(sun)
 
@@ -154,7 +154,9 @@ func set_quality(q: int) -> void:
 	# SSAO is a Forward+ feature; the Mobile renderer ignores it.
 	env.ssao_enabled = false
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = [48.0, 72.0, 100.0][quality]
+	# Low: 2 cascades (cheap). Medium and High: 4 cascades.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality == 0 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = [46.0, 70.0, 100.0][quality]
 	var atlas: int = [1024, 2048, 4096][quality]
 	RenderingServer.directional_shadow_atlas_set_size(atlas, true)
 	if world_ref != null:
@@ -227,7 +229,12 @@ func _apply_visuals(delta: float) -> void:
 	env.fog_sun_scatter = 0.22 * day_f * (1.0 - overcast * 0.6)
 	env.fog_height = 10.0 + mist * 12.0
 	env.fog_height_density = mist * 0.09
-	env.tonemap_exposure = 1.0 + night_f * 0.18
-	env.adjustment_saturation = 1.06 - overcast * 0.10
-	env.glow_intensity = lerpf(0.5, 0.72, night_f)
+	env.tonemap_exposure = 1.0 + night_f * 0.14 + dusk_f * 0.06
+	env.adjustment_saturation = 1.10 - overcast * 0.14
+	env.adjustment_contrast = 1.06 - overcast * 0.04
+	env.glow_intensity = lerpf(0.55, 0.80, night_f)
 	env.glow_strength = 0.95
+	# water picks up the current sky colour, so dawn and dusk reflect in the lake
+	if world_ref != null:
+		world_ref.water_mat.set_shader_parameter("sky_tint", hor.lerp(Color(0.22, 0.26, 0.34), night_f * 0.75))
+		world_ref.water_mat.set_shader_parameter("sun_glint", day_f)
