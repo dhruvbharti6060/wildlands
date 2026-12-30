@@ -83,6 +83,7 @@ export templates, JDK 17, Android SDK (platform 34, build-tools 34.0.0).
 1. Generate the assets (textures, WAV files, heightmap, minimap, POI data):
 
        python3 tools/gen_assets.py
+       python3 tools/gen_extra_textures.py
 
 2. Import the project once:
 
@@ -102,10 +103,10 @@ Dev helpers:
 - `godot --headless --path . -- --test` runs the in-game self-test and exits.
 - `godot --path . -- --shots <dir>` renders 15 reference screenshots.
 
-The generated assets and the APK are not committed. Run `gen_assets.py` (or the
-CI workflow) to create them. The CI workflow runs the shot mode with software
-Vulkan and Xvfb and commits the PNGs to `screenshots/`. Screenshots do not go
-into the APK.
+The generated assets and the APK are not committed. Run `gen_assets.py` and
+`gen_extra_textures.py` (or the CI workflow) to create them. The CI workflow
+runs the shot mode with software Vulkan and Xvfb and commits the PNGs to
+`screenshots/`. Screenshots do not go into the APK.
 
 ## Project layout
 
@@ -123,6 +124,7 @@ into the APK.
 | `scripts/fx.gd`, `scripts/audio.gd`, `scripts/wildlife.gd`, `scripts/kit.gd` | Effects, audio, animals, mesh helpers |
 | `shaders/*.gdshader` | Sky, terrain, water, foliage, grass, beam, trail |
 | `tools/gen_assets.py` | Generates all textures, audio and world data |
+| `tools/gen_extra_textures.py` | Generates detail, contact shadow and flower textures |
 | `docs/` | Design, roadmap, research and QA notes |
 | `.github/workflows/android-release.yml` | CI build and release upload |
 
