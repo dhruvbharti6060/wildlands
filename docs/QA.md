@@ -86,3 +86,39 @@ The headless self-test prints and checks:
   hazards.
 - Exit prints "resources still in use" in headless test. Harmless, comes from
   quitting with tweens alive.
+
+## 5. v1.1.0 visual pass: checks and honest result
+
+| Check | Result |
+|---|---|
+| `gen_assets.py` and `gen_extra_textures.py` (detail maps, blob shadow, flower) | Pass |
+| Headless self-test after the visual pass | Pass, same numbers as v1.0.0 (`TEST DONE step=3`) |
+| 15 screenshots rendered with software Vulkan at 1280x720 | Pass, exit 0, no shader errors |
+| APK export in CI, arm64-v8a, versionName 1.1.0, versionCode 2 | See the v1.1.0 release page |
+| Install and play on a real phone | **Still not done** (no device here) |
+| Frame rate on a real phone | **Still not measured** |
+
+What changed visually: every solid material has micro normal and roughness
+maps, image materials have roughness and AO maps, the terrain shader has rock
+strata, cavity AO, grain, micro normals, snow sheen and rain puddles, water
+has a third normal layer and sky-tinted reflection, the sky has a stronger
+dawn/dusk band and anti-solar haze, shadows are softer, bloom is stronger,
+debanding is on, players and enemies get soft contact shadow decals, and
+wildflowers and pebbles are scattered on the grass.
+
+What is still not realistic:
+
+- Geometry is still low-poly: trees are cone/blob crowns, rocks are faceted
+  blobs, characters and enemies are jointed boxes, capsules and spheres.
+- No skeletal animation or skinned meshes. The rigs animate by rotating parts.
+- No SSAO, no screen-space reflections and no global illumination in the
+  Mobile renderer. Contact shadows are a blob decal, not true contact shadows.
+- Textures are procedural noise at 256 px, not scanned photo textures.
+- Character faces, hands and cloth have no real detail.
+
+Frame rate risk: the visual pass adds texture samples (triplanar normal and
+roughness on materials, extra terrain/water layers) and two extra multimeshes
+(pebbles, flowers). On a mid-range phone the biggest costs are likely the
+shadow-casting trees, the triplanar normal maps and the extra ground clutter.
+If Medium drops below 60 fps, lower the clutter counts and the grass counts in
+`scripts/world.gd`, or switch to Low (2 shadow cascades, 1024 atlas).

@@ -1,6 +1,6 @@
 # Design Document: Wildlands: Ember Valley
 
-Version 1.0.0
+Version 1.1.0
 
 ## 1. High concept
 
@@ -170,12 +170,39 @@ After step 8 the ending screen appears and the player can keep exploring.
 | `scripts/kit.gd` | Low-poly mesh and material helpers |
 | `shaders/*.gdshader` | Sky, terrain, water, foliage, grass, beam, trail |
 | `tools/gen_assets.py` | Generates every texture, WAV, heightmap and POI file |
+| `tools/gen_extra_textures.py` | Generates detail normal/roughness, contact shadow and flower textures |
 
 Save data is JSON in `user://wildlands_save.json` and is written on quest
 steps, campfire rest, travel and when quitting to title.
 
 ## 12. Quality settings
 
-- **Low**: 0.72 3D resolution, 2,500 grass tufts, 48 m shadow distance, no glow.
-- **Medium**: 0.88 3D resolution, 6,500 grass tufts, 72 m shadow distance, glow.
-- **High**: 1.0 3D resolution, 14,000 grass tufts, 100 m shadow distance, glow.
+- **Low**: 0.72 3D resolution, 2,500 grass tufts, 300 pebbles, 260 flowers,
+  2 shadow cascades, 46 m shadow distance, 1024 shadow atlas, no glow.
+- **Medium**: 0.88 3D resolution, 6,500 grass tufts, 620 pebbles, 560 flowers,
+  4 shadow cascades, 70 m shadow distance, 2048 shadow atlas, glow.
+- **High**: 1.0 3D resolution, 14,000 grass tufts, 1,100 pebbles, 1,000 flowers,
+  4 shadow cascades, 100 m shadow distance, 4096 shadow atlas, glow.
+
+## 13. Visual quality (v1.1.0)
+
+- Every procedural solid material (`Kit.mat`) gets a triplanar micro-detail
+  normal map and a roughness breakup map, so flat-colour parts read as wood,
+  stone, cloth or scratched metal instead of plastic.
+- Image textures (`Kit.pbr_mat`) add a roughness map and a light AO map.
+- Terrain shader: rock strata bands, cavity AO, grain, a second micro-normal
+  layer, snow that is smoother (catches light) and rain puddles that go nearly
+  mirror-smooth.
+- Water: three scrolling normal layers, stronger Fresnel, sky colour that
+  follows the time of day, rain rings and shore foam.
+- Sky and lighting: warmer horizon band plus a cool anti-solar haze, ACES
+  tonemapping, glow threshold lowered for more highlight bloom, aerial
+  perspective on fog, softer sun shadows (`light_angular_distance` 1.35,
+  blur 1.7), ACES saturation and contrast grade, debanding enabled.
+- Characters: soft round contact shadow decal under the player and enemies.
+- Ground clutter: wildflowers and pebbles in two extra multimeshes.
+- Foliage and grass: colour drift across canopies, leaf sheen, base AO on
+  grass and a `tint_mix` so flower cards keep their own petal colours.
+
+These changes improve material read and lighting, but the geometry is still
+procedural low-poly and the characters are still jointed primitive rigs.
