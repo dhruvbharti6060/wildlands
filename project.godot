@@ -7,7 +7,7 @@ config_version=5
 
 config/name="Wildlands: Ember Valley"
 config/description="An original 3D third-person exploration-adventure game. Explore a wild valley, light the beacon, and uncover the Ember Covenant."
-config/version="1.0.0"
+config/version="1.1.0"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.4", "Mobile")
 boot_splash/bg_color=Color(0.027, 0.043, 0.067, 1)
@@ -41,6 +41,7 @@ renderer/rendering_method.mobile="mobile"
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=0
 anti_aliasing/quality/screen_space_aa=1
+anti_aliasing/quality/use_debanding=true
 environment/defaults/default_clear_color=Color(0.04, 0.06, 0.09, 1)
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2

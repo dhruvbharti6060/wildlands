@@ -19,7 +19,9 @@ jobs:
           python3 -m pip install numpy pillow
 
       - name: Generate game assets (terrain, textures, audio)
-        run: python3 tools/gen_assets.py
+        run: |
+          python3 tools/gen_assets.py
+          python3 tools/gen_extra_textures.py
 
       - name: Install Java 17
         uses: actions/setup-java@v4
@@ -77,19 +79,54 @@ jobs:
           EOF
           sed -i "s#~/.android/debug.keystore#$HOME/.android/debug.keystore#" export_presets.cfg
 
-      - name: Import project and export signed release APK
+      - name: Import project
+        run: |
+          set -e
+          "$GODOT" --headless --path . --import
+
+      - name: Render screenshots with software Vulkan and Xvfb
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xkb-data mesa-vulkan-drivers libvulkan1 > /dev/null
+          rm -rf screenshots
+          mkdir -p screenshots
+          xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path . --rendering-driver vulkan --rendering-method mobile --audio-driver Dummy -- --shots "$PWD/screenshots" > /tmp/shots.log 2>&1 || true
+          grep -E "SHOT |SHOTS DONE|SHADER ERROR" /tmp/shots.log | head -30 || true
+          ls -la screenshots/
+          test -f screenshots/01_title.png
+          test -f screenshots/15_shop.png
+
+      - name: Commit screenshots to main
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f screenshots/*.png
+          if git diff --cached --quiet; then
+            echo "Screenshots are unchanged"
+          else
+            git commit -m "Update screenshots from CI [skip ci]"
+            git push origin HEAD:main
+          fi
+
+      - name: Export signed release APK
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/release.keystore
         run: |
           set -e
           echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
-          "$GODOT" --headless --path . --import
           mkdir -p build
           GODOT_ANDROID_KEYSTORE_RELEASE_USER="${{ secrets.KEYSTORE_USER }}" GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${{ secrets.KEYSTORE_PASS }}" "$GODOT" --headless --path . --export-release "Android" build/wildlands.apk
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs build/wildlands.apk
           ls -la build/
 
-      - name: Attach APK to release v1.0.0
+      - name: Publish release v1.1.0 with APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload v1.0.0 build/wildlands.apk --clobber --repo "${{ github.repository }}"
+        run: |
+          set -e
+          if ! gh release view v1.1.0 --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            gh release create v1.1.0 --repo "${{ github.repository }}" --title "Wildlands: Ember Valley v1.1.0" --notes "Visual quality pass: micro-detail normal and roughness maps on all solid surfaces, terrain strata and rain puddles, wildflowers and pebbles, soft contact shadows, richer sky colour grading, sky-reflecting water, softer sun shadows and debanding. Screenshots are rendered by CI and committed to screenshots/. See README.md and docs/QA.md for what is still not realistic and the frame rate risk."
+          fi
+          gh release upload v1.1.0 build/wildlands.apk --clobber --repo "${{ github.repository }}"
