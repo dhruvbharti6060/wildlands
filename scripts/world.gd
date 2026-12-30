@@ -18,6 +18,8 @@ var terrain_mat: ShaderMaterial
 var water_mat: ShaderMaterial
 var grass_mm: MultiMesh
 var grass_quality_counts := [2500, 6500, GRASS_MAX]
+var clutter_mms: Array = []
+var clutter_quality_counts := [[300, 620, 1100], [260, 560, 1000]]
 var colliders: Dictionary = {}
 var platforms: Array = []
 var rng := RandomNumberGenerator.new()
@@ -33,6 +35,7 @@ func _ready() -> void:
 	_build_trees()
 	_build_rocks()
 	_build_bushes()
+	_build_clutter()
 
 
 func load_heights() -> void:
@@ -213,6 +216,8 @@ func _build_terrain() -> void:
 	terrain_mat.set_shader_parameter("sand_alb", load(base + "sand_albedo.png"))
 	terrain_mat.set_shader_parameter("sand_nrm", load(base + "sand_normal.png"))
 	terrain_mat.set_shader_parameter("snow_alb", load(base + "snow_albedo.png"))
+	terrain_mat.set_shader_parameter("detail_nrm", load(base + "detail_normal.png"))
+	terrain_mat.set_shader_parameter("detail_rough", load(base + "detail_rough.png"))
 	terrain.material_override = terrain_mat
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	terrain.extra_cull_margin = 2.0
@@ -260,7 +265,7 @@ func _grass_tuft_mesh() -> ArrayMesh:
 		Kit._v(st, p0, up, Vector2(0, 1), c)
 		Kit._v(st, t1, up, Vector2(1, 0), c)
 		Kit._v(st, t0, up, Vector2(0, 0), c)
-	return st.commit()
+	return Kit.commit(st)
 
 
 func _build_grass() -> void:
@@ -322,6 +327,10 @@ func _build_grass() -> void:
 func set_quality(q: int) -> void:
 	if grass_mm != null:
 		grass_mm.visible_instance_count = grass_quality_counts[clampi(q, 0, 2)]
+	for i in clutter_mms.size():
+		var mmi = clutter_mms[i]
+		if mmi != null and mmi.multimesh != null and i < clutter_quality_counts.size():
+			mmi.multimesh.visible_instance_count = clutter_quality_counts[i][clampi(q, 0, 2)]
 
 
 # ----------------------------------------------------------------- trees
@@ -373,9 +382,9 @@ func _tree_meshes(kind: String) -> Dictionary:
 			Kit.st_cone(trunk, Vector3(0.5, 3.1, 0.1), 0.2, 1.8, 5, 0, 0, col, 0.0)
 			Kit.st_cone(trunk, Vector3(-0.45, 2.5, -0.2), 0.18, 1.6, 5, 0, 0, col, 0.0)
 			Kit.st_cone(trunk, Vector3(0.05, 4.1, 0.35), 0.16, 1.5, 5, 0, 0, col, 0.0)
-	var out := {"trunk": trunk.commit()}
+	var out := {"trunk": Kit.commit(trunk)}
 	if kind != "dead":
-		out["leaf"] = leaf.commit()
+		out["leaf"] = Kit.commit(leaf)
 	return out
 
 
@@ -477,7 +486,7 @@ func _build_rocks() -> void:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		Kit.st_rock(st, Vector3(0, 0.3, 0), 1.0, k[2], float(k[1]) * 0.37, 5, 9)
-		var mesh := st.commit()
+		var mesh := Kit.commit(st)
 		var xforms: Array = []
 		var tints: Array = []
 		var tries := 0
@@ -541,4 +550,94 @@ func _build_bushes() -> void:
 		var b := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s, s))
 		xforms.append(Transform3D(b, Vector3(x, h - 0.1, z)))
 		tints.append(Color(rng.randf(), rng.randf(), 0.0, 1.0))
-	_add_mm(st.commit(), xforms, tints, mat, 110.0, false)
+	_add_mm(Kit.commit(st), xforms, tints, mat, 110.0, false)
+
+
+func _flower_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var up := Vector3.UP
+	var c := Color(1, 1, 1, 1)
+	for k in 2:
+		var a := PI * 0.5 * float(k)
+		var dx := Vector3(cos(a), 0.0, sin(a)) * 0.30
+		var base := Vector3.ZERO
+		var tip := Vector3(0.0, 0.52, 0.0)
+		Kit._v(st, base - dx, up, Vector2(0, 1), c)
+		Kit._v(st, base + dx, up, Vector2(1, 1), c)
+		Kit._v(st, tip + dx, up, Vector2(1, 0), c)
+		Kit._v(st, base - dx, up, Vector2(0, 1), c)
+		Kit._v(st, tip + dx, up, Vector2(1, 0), c)
+		Kit._v(st, tip - dx, up, Vector2(0, 0), c)
+	return st.commit()
+
+
+func _clutter_blocked(x: float, z: float, f: float) -> bool:
+	for id in ["camp", "ruins", "caldera", "frost", "shrine", "hollow"]:
+		if not Game.pois.has(id):
+			continue
+		var p: Vector2 = Game.poi_pos(id)
+		var pr: float = float(Game.pois[id]["r"]) if Game.pois.has(id) else 10.0
+		if Vector2(x, z).distance_to(p) < pr * f:
+			return true
+	if dist_to_river(x, z) < 3.0:
+		return true
+	if Vector2(x, z).distance_to(lake_center) < lake_radius + 1.0:
+		return true
+	return false
+
+
+func _build_clutter() -> void:
+	var fnoise := FastNoiseLite.new()
+	fnoise.seed = 5151
+	fnoise.frequency = 0.025
+	# --- ground pebbles
+	var pst := SurfaceTool.new()
+	pst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	Kit.st_rock(pst, Vector3(0, 0.05, 0), 0.20, Vector3(1.35, 0.55, 1.0), 3.7, 3, 6)
+	var pebble_mesh := Kit.commit(pst)
+	var pmat := Kit.pbr_mat("res://assets/textures/rock_albedo.png", "res://assets/textures/rock_normal.png", Color(0.86, 0.85, 0.84), 0.88, 1.2)
+	var pxf: Array = []
+	var ptints: Array = []
+	var tries := 0
+	while pxf.size() < 1100 and tries < 16000:
+		tries += 1
+		var x := rng.randf_range(-HALF + 8.0, HALF - 8.0)
+		var z := rng.randf_range(-HALF + 8.0, HALF - 8.0)
+		var h := height(x, z)
+		if h < WATER - 0.2 or h > 66.0 or slope_at(x, z) > 0.42:
+			continue
+		if _clutter_blocked(x, z, 0.55):
+			continue
+		var s := rng.randf_range(0.5, 2.2)
+		var b := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s * rng.randf_range(0.8, 1.3), s * rng.randf_range(0.6, 1.0), s))
+		pxf.append(Transform3D(b, Vector3(x, h - 0.02, z)))
+		ptints.append(Color(1, 1, 1, 1))
+	clutter_mms.append(_add_mm(pebble_mesh, pxf, ptints, pmat, 62.0, false))
+	# --- wildflowers
+	var fxf: Array = []
+	var ftints: Array = []
+	tries = 0
+	while fxf.size() < 1000 and tries < 20000:
+		tries += 1
+		var x := rng.randf_range(-HALF + 16.0, HALF - 16.0)
+		var z := rng.randf_range(-HALF + 16.0, HALF - 16.0)
+		var h := height(x, z)
+		if h < WATER + 0.8 or h > 40.0 or slope_at(x, z) > 0.26:
+			continue
+		if _clutter_blocked(x, z, 0.6):
+			continue
+		var dens := fnoise.get_noise_2d(x, z) * 0.5 + 0.5
+		if rng.randf() > 0.22 + dens * 0.85:
+			continue
+		var s := rng.randf_range(0.75, 1.5)
+		var b := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s * rng.randf_range(0.85, 1.3), s))
+		fxf.append(Transform3D(b, Vector3(x, h - 0.03, z)))
+		ftints.append(Color(rng.randf_range(0.25, 0.75), rng.randf_range(0.3, 0.8), 0.0, 1.0))
+	var fsm := ShaderMaterial.new()
+	fsm.shader = load("res://shaders/grass.gdshader")
+	fsm.set_shader_parameter("blade_tex", load("res://assets/textures/flower.png"))
+	fsm.set_shader_parameter("tint_mix", 0.22)
+	fsm.set_shader_parameter("wind_strength", 0.10)
+	fsm.set_shader_parameter("density_fade_end", 70.0)
+	clutter_mms.append(_add_mm(_flower_mesh(), fxf, ftints, fsm, 70.0, false))
