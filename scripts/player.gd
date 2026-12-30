@@ -95,6 +95,7 @@ var world: World
 func _ready() -> void:
 	world = Game.world
 	_build_rig()
+	Kit.add_blob_shadow(self, 2.1, 0.5)
 	cam = Camera3D.new()
 	cam.name = "PlayerCamera"
 	cam.fov = 62.0
