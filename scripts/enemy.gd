@@ -66,6 +66,7 @@ func _ready() -> void:
 	max_hp = float(def["hp"]) * night_boost
 	hp = max_hp
 	_build()
+	Kit.add_blob_shadow(self, 2.0 * scale_f, 0.55)
 	spawn_t = 0.75
 	height_f = 2.2 * scale_f
 	body.scale = Vector3.ONE * scale_f * 0.05
