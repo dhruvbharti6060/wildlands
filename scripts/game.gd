@@ -9,7 +9,7 @@ signal banner(text: String, subtitle: String)
 signal main_finished
 signal settings_changed
 
-const VERSION := "1.0.0"
+const VERSION := "1.1.0"
 const SAVE_PATH := "user://wildlands_save.json"
 
 const BEACONS := {
