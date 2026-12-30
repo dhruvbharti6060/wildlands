@@ -28,7 +28,10 @@ void vertex() {
 void fragment() {
 	vec3 tex = texture(albedo_tex, UV).rgb;
 	vec3 tint = mix(tint_a, tint_b, clamp(inst_tint.r, 0.0, 1.0)) * (0.72 + 0.55 * inst_tint.g);
-	vec3 col = tex * 2.4 * tint * (0.85 + 0.45 * bend);
+	vec3 col = tex * 2.4 * tint * (0.72 + 0.42 * bend);
+	// broad colour drift across the canopy so crowns do not look flat
+	float drift = 0.88 + 0.24 * sin(wpos.x * 0.41 + wpos.z * 0.33 + wpos.y * 0.7);
+	col *= drift;
 	// snow dusting above the snow line
 	float sn = smoothstep(snow_line - 4.0, snow_line + 6.0, wpos.y) * 0.85;
 	// top faces catch more snow
@@ -37,6 +40,6 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = roughness;
 	METALLIC = 0.0;
-	SPECULAR = 0.3;
+	SPECULAR = 0.42;
 	BACKLIGHT = col * translucency;
 }

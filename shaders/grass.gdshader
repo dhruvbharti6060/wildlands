@@ -5,6 +5,7 @@ uniform sampler2D blade_tex : source_color, filter_linear_mipmap, repeat_disable
 uniform float wind_strength = 0.22;
 uniform float density_fade_start = 52.0;
 uniform float density_fade_end = 78.0;
+uniform float tint_mix = 1.0;
 
 varying float hgt;
 varying vec3 inst_var;
@@ -35,12 +36,14 @@ void fragment() {
 	if (tex.a < 0.32 || dist_fade < 0.05) {
 		discard;
 	}
-	vec3 tint = mix(vec3(0.62, 0.86, 0.50), vec3(1.05, 0.96, 0.58), inst_var.r);
+	vec3 tint_col = mix(vec3(0.62, 0.86, 0.50), vec3(1.05, 0.96, 0.58), inst_var.r);
+	vec3 tint = mix(vec3(1.0), tint_col, tint_mix) * (0.70 + 0.5 * inst_var.g);
 	vec3 col = tex.rgb * tint * (0.70 + 0.5 * inst_var.g);
 	// fake ambient occlusion at the base
-	col *= mix(0.45, 1.1, hgt);
+	col *= mix(0.40, 1.12, hgt * hgt);
 	ALBEDO = col;
-	ROUGHNESS = 0.9;
+	ROUGHNESS = 0.85;
+	BACKLIGHT = col * 0.35;
 	ALPHA = 1.0;
 	// keep the fake lighting soft: bend normal upward
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.75));

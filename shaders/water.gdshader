@@ -22,12 +22,14 @@ void fragment() {
 	vec4 sh = texture(shore_mask, wuv);
 	float shallow = clamp(sh.r, 0.0, 1.0);
 
-	// two scrolling normal layers
+	// three scrolling normal layers
 	vec2 uv1 = wpos.xz * 0.060 + TIME * vec2(0.014, 0.020);
 	vec2 uv2 = wpos.xz * 0.125 + TIME * vec2(-0.024, 0.013);
 	vec2 n1 = texture(water_nrm, uv1).xy * 2.0 - 1.0;
 	vec2 n2 = texture(water_nrm, uv2).xy * 2.0 - 1.0;
-	vec2 dn = (n1 + n2) * 0.5;
+	vec2 uv3 = wpos.xz * 0.52 + TIME * vec2(0.05, -0.04);
+	vec2 n3 = texture(water_nrm, uv3).xy * 2.0 - 1.0;
+	vec2 dn = (n1 * 0.55 + n2 * 0.30 + n3 * 0.15);
 	// rain rings
 	if (rain > 0.01) {
 		vec2 ruv = wpos.xz * 0.9;
@@ -44,10 +46,10 @@ void fragment() {
 	foam = smoothstep(0.25, 0.85, foam);
 
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float fres = pow(1.0 - ndv, 3.0);
+	float fres = pow(1.0 - ndv, 4.0);
 
 	vec3 col = mix(deep_color, shallow_color, shallow);
-	col = mix(col, sky_tint, fres * 0.62);
+	col = mix(col, sky_tint, fres * 0.78);
 	col = mix(col, foam_color, foam);
 
 	ALBEDO = col;

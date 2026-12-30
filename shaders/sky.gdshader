@@ -22,13 +22,16 @@ void sky() {
 	float sd = max(dot(d, sdir), 0.0);
 	col += sun_color * pow(sd, 6.0) * 0.30;
 	col += sun_color * pow(sd, 48.0) * 0.55;
+	col += sun_color * pow(sd, 220.0) * 0.90;
 	col += sun_color * smoothstep(0.9992, 0.9998, sd) * 6.0;
-	// warm horizon band on the sun side
-	col += sun_color * pow(sd, 2.0) * hz * 0.35 * smoothstep(-0.15, 0.1, up);
+	// warm horizon band on the sun side, plus cool anti-solar haze
+	col += sun_color * pow(sd, 2.0) * hz * 0.42 * smoothstep(-0.15, 0.1, up);
+	float anti = max(dot(d, -sdir), 0.0);
+	col += vec3(0.42, 0.32, 0.52) * pow(anti, 3.0) * hz * 0.30 * smoothstep(-0.12, 0.12, up) * (1.0 - night);
 
 	// moon
 	float md = max(dot(d, normalize(moon_dir)), 0.0);
-	col += vec3(0.72, 0.80, 1.0) * (smoothstep(0.9988, 0.9995, md) * 3.2 + pow(md, 24.0) * 0.10) * night;
+	col += vec3(0.72, 0.80, 1.0) * (smoothstep(0.9988, 0.9995, md) * 3.2 + pow(md, 24.0) * 0.12 * night);
 
 	// stars
 	if (night > 0.02 && up > -0.02) {
