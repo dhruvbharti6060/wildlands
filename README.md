@@ -8,7 +8,24 @@ in the Ember Caldera.
 Everything in the game is original and procedural: terrain, meshes, textures,
 sound effects and music. No third-party art or audio assets are used.
 
+## Screenshots
+
+These images are rendered by the CI workflow from the real game and committed
+to `screenshots/`.
+
+| | |
+|---|---|
+| ![Camp Aurora](screenshots/02_camp_aurora.png) | ![Whisperwood Glade](screenshots/04_whisperwood.png) |
+| ![Mirror Lake](screenshots/07_mirror_lake.png) | ![Crystal Hollow at sunset](screenshots/08_crystal_hollow_sunset.png) |
+| ![Combat](screenshots/12_combat.png) | ![Camp at night](screenshots/10_camp_night.png) |
+| ![Riven Bridge in rain](screenshots/11_valley_rain.png) | ![World map](screenshots/14_world_map.png) |
+
 ## Features
+
+- Visual quality pass in v1.1.0: micro-detail normal and roughness maps on all
+  solid surfaces, terrain strata and rain puddles, wildflowers and pebbles,
+  soft contact shadows under characters, stronger sky colour grading, water
+  that reflects the current sky, soft sun shadows and debanding.
 
 - Third-person action: move, sprint, jump, roll, 3-hit slash combo, Ember Bolt,
   Nova burst, Ember Tonic heal, ledge climbing at the Old Watchtower.
@@ -31,7 +48,7 @@ sound effects and music. No third-party art or audio assets are used.
 ## Install the APK
 
 1. Open the [Releases page](https://github.com/dhruvbharti6060/wildlands/releases)
-   and download `wildlands.apk` from release `v1.0.0`.
+   and download `wildlands.apk` from release `v1.1.0`.
 2. On the Android phone, allow install from unknown sources for the browser or
    file manager.
 3. Open the APK and install. The package is `com.dhruvbharti.wildlands`,
@@ -39,7 +56,8 @@ sound effects and music. No third-party art or audio assets are used.
 
 The APK is built and signed by the GitHub Actions workflow in
 `.github/workflows/android-release.yml`. It needs `KEYSTORE_B64`,
-`KEYSTORE_USER` and `KEYSTORE_PASS` repository secrets.
+`KEYSTORE_USER` and `KEYSTORE_PASS` repository secrets. The same workflow
+renders the screenshots and commits them to `main`.
 
 ## Controls
 
@@ -85,8 +103,9 @@ Dev helpers:
 - `godot --path . -- --shots <dir>` renders 15 reference screenshots.
 
 The generated assets and the APK are not committed. Run `gen_assets.py` (or the
-CI workflow) to create them. Screenshots are not committed either; use the shot
-mode above to render them.
+CI workflow) to create them. The CI workflow runs the shot mode with software
+Vulkan and Xvfb and commits the PNGs to `screenshots/`. Screenshots do not go
+into the APK.
 
 ## Project layout
 
@@ -120,8 +139,13 @@ mode above to render them.
   rate is not measured. Test Low / Medium / High on the target phone.
 - Touch controls exist but were not exercised on a touch screen in the build
   environment (keyboard path was tested).
-- Art is stylised low-poly, not photoreal. No SSAO or global illumination in the
-  Mobile renderer.
+- Art is still stylised low-poly, not photoreal. v1.1.0 adds material detail,
+  lighting and ground clutter, but meshes (trees, rocks, characters) keep their
+  simple shapes. No SSAO or global illumination in the Mobile renderer.
+- Characters and enemies are still jointed primitive rigs, not skinned models
+  with skeletal animation.
+- Debris such as pebbles, flowers, grass and foliage can cost frame time on
+  weak phones. Lower the quality setting if the frame rate drops.
 - Climbing works only at the watchtower vines.
 - Audio is synthesised, so it sounds retro.
 - Enemies use simple steering; they can be kited around water and rocks.
