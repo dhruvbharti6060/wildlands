@@ -103,16 +103,16 @@ jobs:
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs build/wildlands.apk
           ls -la build/
 
-      - name: Publish release v1.1.1 with APK
+      - name: Publish release v1.2.0 with APK
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          if ! gh release view v1.1.1 --repo "${{ github.repository }}" > /dev/null 2>&1; then
-            gh release create v1.1.1 --repo "${{ github.repository }}" --title "Wildlands: Ember Valley v1.1.1" --notes "Control fix release: virtual joystick Y axis corrected so movement matches drag direction; character now faces the direction of movement; camera holds the isometric Diablo-style pitch and distance without auto-rotating. Screenshots are rendered by CI and committed to screenshots/."
+          if ! gh release view v1.2.0 --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            gh release create v1.2.0 --repo "${{ github.repository }}" --title "Wildlands: Ember Valley v1.2.0" --notes "v1.2.0 character pass: skinned player, enemies and animals with skeletal locomotion, attack, hit and death poses; PBR cloth/leather/skin/metal materials with normal and roughness detail; correct shadows. Controls, camera, missions, currency and shop unchanged."
           fi
-          gh release upload v1.1.1 build/wildlands.apk --clobber --repo "${{ github.repository }}"
+          gh release upload v1.2.0 build/wildlands.apk --clobber --repo "${{ github.repository }}"
 
       - name: Render screenshots with software Vulkan and Xvfb
         timeout-minutes: 5
