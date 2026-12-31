@@ -197,7 +197,8 @@ func _start_game(fresh: bool) -> void:
 	player.cam.current = true
 	player.facing = 0.75
 	player.cam_yaw = 0.75
-	player.cam_pitch = 0.30
+	player.cam_pitch = 0.55
+	player.cam_dist = 8.0
 	player.respawn(pos)
 	player.cam_initialized = false
 	amb_t = 0.0
