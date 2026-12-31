@@ -106,21 +106,50 @@ func _mk_glow(color: Color, energy := 3.5) -> StandardMaterial3D:
 	return m
 
 
+var rig: CharRig = null
+var is_quad: bool = false
+
+
 func _build() -> void:
 	body = Node3D.new()
 	body.name = "Body"
 	add_child(body)
-	match kind:
-		"gloomling":
-			_build_gloomling()
-		"wolf":
-			_build_wolf()
-		"wraith":
-			_build_wraith()
-		"sentinel":
-			_build_sentinel(false)
-		"hollow_warden":
-			_build_sentinel(true)
+	# skinned rig from the character library
+	if kind == "gloomling" or kind == "wolf":
+		rig = CharModels.build_quadruped(CharModels.quad_cfg(kind))
+		is_quad = true
+	elif kind == "wraith":
+		rig = CharModels.build_humanoid(CharModels.humanoid_cfg("wraith"))
+		is_quad = false
+	elif kind == "sentinel":
+		rig = CharModels.build_humanoid(CharModels.humanoid_cfg("sentinel"))
+		is_quad = false
+	elif kind == "hollow_warden":
+		rig = CharModels.build_humanoid(CharModels.humanoid_cfg("hollow_warden"))
+		is_quad = false
+	rig.name = "Rig"
+	body.add_child(rig)
+	# materials list for hit flash
+	mats = rig.mats.values()
+	core_mat = rig.mats.get("glow", null)
+	# glow light
+	var glow_col := Color(0.62, 0.35, 1.0)
+	if kind == "wolf":
+		glow_col = Color(0.55, 0.32, 1.0)
+	elif kind == "wraith":
+		glow_col = Color(0.55, 0.4, 1.0)
+	elif kind == "sentinel":
+		glow_col = Color(0.55, 0.9, 1.0)
+	elif kind == "hollow_warden":
+		glow_col = Color(1.0, 0.55, 0.15)
+	elif kind == "gloomling":
+		glow_col = Color(0.85, 0.45, 1.0)
+	glow_light = OmniLight3D.new()
+	glow_light.light_color = glow_col
+	glow_light.light_energy = 0.8
+	glow_light.omni_range = 5.5
+	glow_light.position = Vector3(0, 1.0 * scale_f, -0.3 * scale_f)
+	body.add_child(glow_light)
 	body.scale = Vector3.ONE * scale_f
 	# health bar
 	bar_root = Node3D.new()
@@ -617,68 +646,62 @@ func _move_dir(dir: Vector3, speed: float, dt: float) -> void:
 
 
 func _animate(_dt: float, dist: float) -> void:
-	if body == null:
+	if body == null or rig == null:
 		return
 	var t := anim_phase
 	var moving := Vector2(vel.x, vel.z).length() > 0.4
-	match kind:
-		"gloomling":
-			body.position.y = absf(sin(t * 1.6)) * 0.1 * (1.0 if moving else 0.35)
-			body.rotation.z = sin(t * 0.8) * 0.08
-			for i in 6:
-				var leg: MeshInstance3D = parts.get("leg%d" % i)
-				if leg != null:
-					var ph := t * 1.8 + float(i) * PI
-					leg.rotation.x = -0.5 + sin(ph) * 0.55 * (1.0 if moving else 0.2) + (0.9 if state == "windup" else 0.0)
-			var hd: MeshInstance3D = parts.get("head")
-			if hd != null:
-				hd.position.y = 0.78 + (0.12 if state == "windup" else 0.0)
-		"wolf":
-			body.position.y = absf(sin(t * 2.0)) * 0.09 * (1.0 if moving else 0.25)
-			for i in 4:
-				var leg2: MeshInstance3D = parts.get("leg%d" % i)
-				if leg2 != null:
-					var ph2 := t * 2.2 + (0.0 if i == 0 or i == 3 else PI)
-					leg2.rotation.x = sin(ph2) * 0.7 * (1.0 if moving else 0.15)
-			var hd2: Node3D = parts.get("head")
-			if hd2 != null:
-				hd2.rotation.x = 0.25 + (0.5 if state == "windup" else 0.0) + (0.35 if state == "recover" else 0.0)
-			var tail: MeshInstance3D = parts.get("tail")
-			if tail != null:
-				tail.rotation.y = sin(t * 1.3) * 0.35
-		"wraith":
-			body.position.y = sin(t * 0.8) * 0.12
-			for i in 2:
-				var arm: MeshInstance3D = parts.get("arm%d" % i)
-				if arm != null:
-					var base_rz := 0.9 if i == 0 else -0.9
-					arm.rotation.z = base_rz + sin(t * (1.2 if state != "windup" else 3.5)) * 0.25 - (0.55 if state == "windup" else 0.0) * (1.0 if i == 0 else -1.0)
-			if core_mat != null:
-				core_mat.emission_energy_multiplier = (5.5 if state == "windup" else 3.4) + sin(t * 2.0) * 0.5
-		"sentinel", "hollow_warden":
-			var is_boss := kind == "hollow_warden"
-			var spd := 0.7 if is_boss else 1.1
-			body.position.y = absf(sin(t * 0.7)) * 0.05 * (1.0 if moving else 0.2)
-			body.rotation.z = sin(t * 0.5) * 0.03 * (1.0 if moving else 0.1)
-			var leg_swing := sin(t * 0.9 * spd) * 0.45 * (1.0 if moving else 0.0)
-			for i in 2:
-				var arm2: Node3D = parts.get("arm%d" % i)
-				if arm2 != null:
-					var raise := 0.0
-					if state == "windup":
-						raise = clampf(state_t / float(def["windup"]), 0.0, 1.0) * (2.5 if i == 1 else 1.2)
-					elif state == "recover":
-						raise = maxf(0.0, 1.0 - state_t / 0.3) * -0.6
-					var idle := sin(t * 0.6 + float(i)) * 0.05
-					arm2.rotation.x = idle - raise + (-leg_swing if i == 0 else leg_swing) * 0.5
-					arm2.rotation.z = (-0.12 if i == 0 else 0.12)
-			var hd3: Node3D = parts.get("head")
-			if hd3 != null:
-				hd3.rotation.x = 0.1 + (0.3 if state == "windup" else 0.0)
-			if core_mat != null:
-				core_mat.emission_energy_multiplier = (4.0 if is_boss else 4.0) + (4.0 if state == "windup" else 0.0) + sin(t * 1.5) * 0.6 + (phase - 1) * 1.2
+	var sw := 0.0
+	if moving:
+		sw = clampf(Vector2(vel.x, vel.z).length() / 6.0, 0.2, 1.2)
+	if state == "idle" or state == "stagger":
+		sw = 0.0
+	# base locomotion
+	var pose: Dictionary
+	if is_quad:
+		pose = rig.loco_quadruped(sw, t)
+	else:
+		pose = rig.loco_humanoid(sw, t)
+	# state overrides
+	if state == "windup":
+		var k := clampf(state_t / maxf(float(def["windup"]), 0.01), 0.0, 1.0)
+		var wind := {}
+		if is_quad:
+			wind = {"neck": Vector3(0.35 * k, 0, 0), "head": Vector3(-0.25 * k, 0, 0), "_root": Vector3(0, 0.05 * k, 0)}
+		else:
+			wind = {"spine": Vector3(0.1, 0.6 * k, 0), "chest": Vector3(0.05, 0.2 * k, 0), "upperarm_r": Vector3(0.6 * k, 0.0, -1.2 * k), "forearm_r": Vector3(0.4 * k, 0, 0), "upperarm_l": Vector3(0.3 * k, 0, 0.3 * k), "forearm_l": Vector3(0.5 * k, 0, 0)}
+		for kk in wind:
+			pose[kk] = (pose.get(kk, Vector3.ZERO) as Vector3).lerp(wind[kk], k)
+	elif state == "recover":
+		var kr := clampf(state_t / 0.38, 0.0, 1.0)
+		var rec := {}
+		if is_quad:
+			rec = {"neck": Vector3(-0.1 * kr, 0, 0), "head": Vector3(0.1 * kr, 0, 0)}
+		else:
+			rec = {"spine": Vector3(0.05, -0.3 * (1.0 - kr), 0), "upperarm_r": Vector3(0.2, 0, -0.2 * (1.0 - kr)), "forearm_r": Vector3(0.1, 0, 0)}
+		for kk in rec:
+			pose[kk] = (pose.get(kk, Vector3.ZERO) as Vector3).lerp(rec[kk], 1.0 - kr)
+	elif state == "stagger":
+		var ks := clampf(stagger_t, 0.0, 1.0)
+		if is_quad:
+			pose["neck"] = Vector3(-0.2 * ks, 0, 0)
+		else:
+			pose["spine"] = Vector3(0.15 * ks, 0, 0)
+			pose["head"] = Vector3(0.2 * ks, 0, 0)
+	elif not alive:
+		# death pose
+		if is_quad:
+			pose = {"neck": Vector3(-0.6, 0, 0), "head": Vector3(-0.4, 0, 0), "upper_fl": Vector3(0.6, 0, 0), "upper_fr": Vector3(0.6, 0, 0), "upper_hl": Vector3(0.6, 0, 0), "upper_hr": Vector3(0.6, 0, 0), "lower_fl": Vector3(-1.0, 0, 0), "lower_fr": Vector3(-1.0, 0, 0), "lower_hl": Vector3(-1.0, 0, 0), "lower_hr": Vector3(-1.0, 0, 0), "tail1": Vector3(0.3, 0, 0), "tail2": Vector3(0.2, 0, 0), "_root": Vector3(0, -0.5, 0)}
+		else:
+			pose = {"spine": Vector3(1.2, 0, 0), "chest": Vector3(0.6, 0, 0), "head": Vector3(0.4, 0.2, 0), "upperarm_l": Vector3(0.5, 0, 0.9), "upperarm_r": Vector3(0.3, 0, -0.8), "forearm_l": Vector3(0.3, 0, 0), "forearm_r": Vector3(0.25, 0, 0), "thigh_l": Vector3(0.3, 0, 0.1), "thigh_r": Vector3(0.2, 0, -0.1), "shin_l": Vector3(-0.6, 0, 0), "shin_r": Vector3(-0.5, 0, 0), "_root": Vector3(0, -0.6, 0)}
+	# floating wraith bob
+	if kind == "wraith":
+		body.position.y = sin(t * 0.8) * 0.12
+	else:
+		body.position.y = absf(sin(t * (2.0 if is_quad else 1.4))) * 0.06 * (1.0 if moving else 0.2)
+	# apply pose
+	rig.apply(pose)
 	# glow pulse
+	if core_mat != null:
+		core_mat.emission_energy_multiplier = (4.0 if kind == "hollow_warden" else 3.4) + (4.0 if state == "windup" else 0.0) + sin(t * 1.5) * 0.6
 	if glow_light != null and glow_light.visible:
 		glow_light.light_energy = (0.8 if kind != "sentinel" and kind != "hollow_warden" else 1.4) + (1.2 if state == "windup" else 0.0) + sin(t * 1.7) * 0.12
-	if dist < 2.0 and state == "chase":
-		pass
