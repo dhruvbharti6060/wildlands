@@ -38,36 +38,11 @@ func _spawn_deer(center: Vector3, count: int) -> void:
 		var node := Node3D.new()
 		add_child(node)
 		node.position = pos
-		var m_fur := Kit.mat(Color(0.46, 0.32, 0.20), 0.92)
-		var m_fur2 := Kit.mat(Color(0.62, 0.50, 0.36), 0.92)
-		var m_dark := Kit.mat(Color(0.16, 0.11, 0.08), 0.85)
-		var body := Node3D.new()
-		node.add_child(body)
-		Kit.add_capsule(body, 0.27, 1.15, Vector3(0, 1.02, 0), m_fur, Vector3(90, 0, 0), 8)
-		Kit.add_sphere(body, 0.2, Vector3(0, 1.24, -0.62), m_fur, Vector3(1.0, 1.0, 1.15), 8, 6)
-		Kit.add_box(body, Vector3(0.17, 0.15, 0.3), Vector3(0, 1.2, -0.85), m_fur2)
-		Kit.add_sphere(body, 0.035, Vector3(0, 1.22, -1.01), m_dark, Vector3.ONE, 6, 4)
-		var head := Node3D.new(); head.position = Vector3(0, 1.3, -0.62); body.add_child(head)
-		Kit.add_sphere(head, 0.145, Vector3(0, 0.06, -0.08), m_fur, Vector3(0.9, 0.95, 1.15), 8, 6)
-		Kit.add_cone(head, 0.05, 0.22, Vector3(0.11, 0.14, 0.0), m_fur, Vector3(0, 0, -0.5), 5)
-		Kit.add_cone(head, 0.05, 0.22, Vector3(-0.11, 0.14, 0.0), m_fur, Vector3(0, 0, 0.5), 5)
-		if i % 2 == 0:
-			for s in 2:
-				var sx := 0.08 if s == 0 else -0.08
-				Kit.add_cone(head, 0.03, 0.36, Vector3(sx, 0.2, 0.02), m_fur2, Vector3(0.15, 0, (-0.35 if s == 0 else 0.35)), 5)
-				Kit.add_cone(head, 0.022, 0.2, Vector3(sx * 1.8, 0.42, 0.0), m_fur2, Vector3(0.1, 0, (-0.9 if s == 0 else 0.9)), 5)
-		var legs := []
-		for l in 4:
-			var lx := 0.17 if l % 2 == 0 else -0.17
-			var lz := -0.42 if l < 2 else 0.42
-			var leg := Node3D.new()
-			leg.position = Vector3(lx, 0.86, lz)
-			body.add_child(leg)
-			Kit.add_capsule(leg, 0.055, 0.88, Vector3(0, -0.42, 0), m_fur, Vector3.ZERO, 6)
-			Kit.add_box(leg, Vector3(0.09, 0.08, 0.14), Vector3(0, -0.86, -0.02), m_dark)
-			legs.append(leg)
-		Kit.add_sphere(body, 0.11, Vector3(0, 1.14, 0.68), m_fur2, Vector3(0.9, 1.2, 0.8), 6, 4)
-		creatures.append({"kind": "deer", "node": node, "body": body, "legs": legs, "head": head, "home": pos, "vel": Vector3.ZERO, "facing": rng.randf_range(0.0, TAU), "state": "graze", "t": rng.randf_range(0.0, 4.0), "target": pos, "phase": rng.randf_range(0.0, 6.0), "flee_t": 0.0, "speed": 1.1})
+		var rig := CharModels.build_quadruped(CharModels.quad_cfg("deer"))
+		rig.name = "Rig"
+		node.add_child(rig)
+		Kit.add_blob_shadow(node, 1.6, 0.45)
+		creatures.append({"kind": "deer", "node": node, "rig": rig, "body": rig, "legs": [], "head": rig, "home": pos, "vel": Vector3.ZERO, "facing": rng.randf_range(0.0, TAU), "state": "graze", "t": rng.randf_range(0.0, 4.0), "target": pos, "phase": rng.randf_range(0.0, 6.0), "flee_t": 0.0, "speed": 1.1, "anim": rng.randf_range(0.0, 6.0)})
 
 
 func _spawn_rabbit() -> void:
@@ -77,16 +52,11 @@ func _spawn_rabbit() -> void:
 	var node := Node3D.new()
 	add_child(node)
 	node.position = pos
-	var m_fur := Kit.mat(Color(0.55, 0.50, 0.44), 0.95)
-	var m_white := Kit.mat(Color(0.9, 0.88, 0.84), 0.95)
-	var body := Node3D.new()
-	node.add_child(body)
-	Kit.add_sphere(body, 0.16, Vector3(0, 0.18, 0), m_fur, Vector3(1.0, 0.9, 1.25), 8, 6)
-	Kit.add_sphere(body, 0.11, Vector3(0, 0.3, -0.16), m_fur, Vector3(1.0, 0.95, 1.05), 8, 6)
-	Kit.add_cone(body, 0.035, 0.2, Vector3(0.05, 0.36, -0.14), m_fur, Vector3(-0.15, 0, -0.1), 5)
-	Kit.add_cone(body, 0.035, 0.2, Vector3(-0.05, 0.36, -0.14), m_fur, Vector3(-0.15, 0, 0.1), 5)
-	Kit.add_sphere(body, 0.07, Vector3(0, 0.2, 0.2), m_white, Vector3.ONE, 6, 4)
-	creatures.append({"kind": "rabbit", "node": node, "body": body, "legs": [], "head": node, "home": pos, "vel": Vector3.ZERO, "facing": rng.randf_range(0.0, TAU), "state": "graze", "t": rng.randf_range(0.0, 2.0), "target": pos, "phase": rng.randf_range(0.0, 6.0), "flee_t": 0.0, "speed": 1.6})
+	var rig := CharModels.build_quadruped(CharModels.quad_cfg("rabbit"))
+	rig.name = "Rig"
+	node.add_child(rig)
+	Kit.add_blob_shadow(node, 0.9, 0.4)
+	creatures.append({"kind": "rabbit", "node": node, "rig": rig, "body": rig, "legs": [], "head": rig, "home": pos, "vel": Vector3.ZERO, "facing": rng.randf_range(0.0, TAU), "state": "graze", "t": rng.randf_range(0.0, 2.0), "target": pos, "phase": rng.randf_range(0.0, 6.0), "flee_t": 0.0, "speed": 1.6, "anim": rng.randf_range(0.0, 6.0)})
 
 
 func _spawn_bird(i: int) -> void:
@@ -184,23 +154,23 @@ func _update_ground_creature(c: Dictionary, dt: float, p: Player) -> void:
 		node.position = Vector3(lerpf(node.position.x, home.x, dt), gh, lerpf(node.position.z, home.z, dt))
 	node.position.y = lerpf(node.position.y, world.height(node.position.x, node.position.z), clampf(dt * 10.0, 0.0, 1.0))
 	node.rotation.y = float(c["facing"])
-	# animate
+	# animate via skeletal rig
 	var t: float = float(c["phase"]) + Time.get_ticks_msec() * 0.001
 	var moving: bool = c["state"] in ["walk", "flee"]
-	if is_deer:
-		var legs: Array = c["legs"]
-		for i in legs.size():
-			var leg: Node3D = legs[i]
-			var ph := t * (9.0 if moving else 0.6) + (0.0 if i % 2 == 0 else PI) + (PI if i < 2 else 0.0)
-			leg.rotation.x = sin(ph) * (0.55 if moving else 0.0)
-		var body: Node3D = c["body"]
-		body.position.y = absf(sin(t * 9.0)) * 0.04 if moving else 0.0
-		var head: Node3D = c["head"]
-		head.rotation.x = 0.15 if moving else (0.35 + sin(t * 1.3) * 0.25)
-	else:
-		var body2: Node3D = c["body"]
-		body2.position.y = absf(sin(t * (10.0 if moving else 0.0))) * 0.12 if moving else 0.0
-		body2.rotation.x = 0.0 if not moving else -0.15
+	var rig: CharRig = c.get("rig")
+	if rig != null:
+		var sw := 0.0
+		if moving:
+			sw = 1.0 if (c["state"] == "flee") else 0.55
+		var pose: Dictionary = rig.loco_quadruped(sw, t * 3.0)
+		if not moving:
+			# idle head bob
+			pose["head"] = Vector3(0.25 + sin(t * 1.3) * 0.12, 0, 0) if not is_deer else Vector3(0.12 + sin(t * 1.3) * 0.1, 0, 0)
+			if is_deer:
+				pose["neck"] = Vector3(-0.05 + sin(t * 0.9) * 0.06, sin(t * 0.7) * 0.08, 0)
+		rig.apply(pose)
+	var body: Node3D = c["body"]
+	body.position.y = absf(sin(t * (9.0 if is_deer else 10.0))) * (0.04 if is_deer else 0.06) if moving else 0.0
 
 
 func _creature_move(c: Dictionary, dir: Vector3, speed: float, dt: float) -> void:
