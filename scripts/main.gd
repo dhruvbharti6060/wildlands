@@ -569,6 +569,11 @@ func _run_shots(dir: String) -> void:
 	await _wait(0.6)
 	await _shot(dir, "15_shop")
 	ui.close_modal()
+	# close-up character shot
+	_teleport(Vector2(-30.0, 126.0), 0.0, 0.35, 3.2)
+	player.facing = 0.0
+	await _wait(1.0)
+	await _shot(dir, "16_character")
 	print("SHOTS DONE")
 	get_tree().quit()
 
