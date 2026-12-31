@@ -7,7 +7,7 @@ config_version=5
 
 config/name="Wildlands: Ember Valley"
 config/description="An original 3D third-person exploration-adventure game. Explore a wild valley, light the beacon, and uncover the Ember Covenant."
-config/version="1.1.0"
+config/version="1.1.1"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.4", "Mobile")
 boot_splash/bg_color=Color(0.027, 0.043, 0.067, 1)
