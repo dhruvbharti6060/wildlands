@@ -43,8 +43,8 @@ var step_timer := 0.0
 # --- camera ---
 var cam: Camera3D
 var cam_yaw := 0.35
-var cam_pitch := 0.30
-var cam_dist := 6.8
+var cam_pitch := 0.55
+var cam_dist := 8.0
 var cam_pos_smooth := Vector3.ZERO
 var cam_target_smooth := Vector3.ZERO
 var cam_initialized := false
@@ -72,6 +72,7 @@ var interact_lock := false
 
 # --- rig ---
 var body: Node3D
+var rig: CharRig
 var torso: Node3D
 var head: Node3D
 var arm_l: Node3D
@@ -127,100 +128,36 @@ func refresh_stats(full: bool) -> void:
 
 # ------------------------------------------------------------------ rig
 func _build_rig() -> void:
-	var m_skin := Kit.mat(Color(0.82, 0.60, 0.45), 0.75)
-	var m_tunic := Kit.mat(Color(0.20, 0.31, 0.22), 0.88)
-	var m_leather := Kit.mat(Color(0.31, 0.20, 0.12), 0.80)
-	var m_dark := Kit.mat(Color(0.13, 0.12, 0.11), 0.85)
-	var m_cloak := Kit.mat(Color(0.16, 0.24, 0.20), 0.95)
-	var m_steel := Kit.mat(Color(0.64, 0.67, 0.72), 0.32, 0.85)
-	var m_gold := Kit.mat(Color(0.78, 0.60, 0.28), 0.38, 0.75)
-	var m_blade := Kit.mat(Color(0.78, 0.80, 0.86), 0.22, 0.9, Color(1.0, 0.55, 0.2), 0.45)
-	var m_cloth := Kit.mat(Color(0.55, 0.14, 0.11), 0.9)
-
-	body = Node3D.new()
-	body.name = "Body"
-	add_child(body)
-
-	# legs
-	leg_l = Node3D.new(); leg_l.position = Vector3(0.165, 0.94, 0); body.add_child(leg_l)
-	Kit.add_capsule(leg_l, 0.105, 0.54, Vector3(0, -0.26, 0), m_leather)
-	knee_l = Node3D.new(); knee_l.position = Vector3(0, -0.5, 0); leg_l.add_child(knee_l)
-	Kit.add_capsule(knee_l, 0.085, 0.5, Vector3(0, -0.24, 0), m_tunic)
-	Kit.add_box(knee_l, Vector3(0.2, 0.15, 0.34), Vector3(0, -0.47, -0.045), m_dark)
-	Kit.add_box(knee_l, Vector3(0.21, 0.06, 0.36), Vector3(0, -0.54, -0.045), m_dark)
-	leg_r = Node3D.new(); leg_r.position = Vector3(-0.165, 0.94, 0); body.add_child(leg_r)
-	Kit.add_capsule(leg_r, 0.105, 0.54, Vector3(0, -0.26, 0), m_leather)
-	knee_r = Node3D.new(); knee_r.position = Vector3(0, -0.5, 0); leg_r.add_child(knee_r)
-	Kit.add_capsule(knee_r, 0.085, 0.5, Vector3(0, -0.24, 0), m_tunic)
-	Kit.add_box(knee_r, Vector3(0.2, 0.15, 0.34), Vector3(0, -0.47, -0.045), m_dark)
-	Kit.add_box(knee_r, Vector3(0.21, 0.06, 0.36), Vector3(0, -0.54, -0.045), m_dark)
-
-	# torso
-	torso = Node3D.new(); torso.position = Vector3(0, 0.98, 0); body.add_child(torso)
-	var chest := Kit.add_capsule(torso, 0.25, 0.64, Vector3(0, 0.3, 0), m_tunic)
-	chest.scale = Vector3(1.12, 1.0, 0.84)
-	Kit.add_box(torso, Vector3(0.4, 0.32, 0.1), Vector3(0, 0.36, -0.19), m_steel)
-	Kit.add_box(torso, Vector3(0.44, 0.07, 0.12), Vector3(0, 0.52, -0.17), m_gold)
-	Kit.add_cyl(torso, 0.27, 0.27, 0.1, Vector3(0, 0.06, 0), m_leather, Vector3.ZERO, 12)
-	Kit.add_box(torso, Vector3(0.11, 0.1, 0.05), Vector3(0, 0.06, -0.26), m_gold)
-	Kit.add_sphere(torso, 0.135, Vector3(0.32, 0.5, 0), m_leather, Vector3(1.0, 0.85, 1.0))
-	Kit.add_sphere(torso, 0.135, Vector3(-0.32, 0.5, 0), m_leather, Vector3(1.0, 0.85, 1.0))
-	# backpack + bedroll
-	Kit.add_box(torso, Vector3(0.36, 0.42, 0.2), Vector3(0, 0.32, 0.27), m_leather)
-	Kit.add_box(torso, Vector3(0.3, 0.12, 0.06), Vector3(0, 0.42, 0.38), m_dark)
-	Kit.add_cyl(torso, 0.075, 0.075, 0.46, Vector3(0, 0.6, 0.28), m_cloth, Vector3(0, 0, 90), 10)
-	# belt lantern
-	lantern_orb = Kit.add_sphere(torso, 0.07, Vector3(-0.3, 0.06, 0.02), Kit.mat(Color(1.0, 0.8, 0.45), 0.3, 0.0, Color(1.0, 0.68, 0.32), 2.2), Vector3.ONE, 10, 6)
+	rig = CharModels.build_humanoid(CharModels.player_cfg())
+	rig.name = "Body"
+	add_child(rig)
+	body = rig
+	# belt lantern on the chest bone
+	var lb := rig.attach("chest", Vector3(-0.30, -0.245, 0.035))
+	lantern_orb = Kit.add_sphere(lb, 0.055, Vector3.ZERO, Kit.mat(Color(1.0, 0.8, 0.45), 0.3, 0.0, Color(1.0, 0.68, 0.32), 2.2), Vector3.ONE, 10, 6)
+	lantern_orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lantern = OmniLight3D.new()
-	lantern.position = Vector3(-0.3, 0.1, 0.02)
+	lantern.position = Vector3(0, 0.04, 0)
 	lantern.light_color = Color(1.0, 0.70, 0.40)
 	lantern.light_energy = 0.0
 	lantern.omni_range = 10.0
 	lantern.omni_attenuation = 1.3
 	lantern.shadow_enabled = false
-	torso.add_child(lantern)
+	lb.add_child(lantern)
 
-	# head
-	head = Node3D.new(); head.position = Vector3(0, 0.62, 0); torso.add_child(head)
-	Kit.add_cyl(head, 0.065, 0.075, 0.1, Vector3(0, 0.0, 0), m_skin, Vector3.ZERO, 8)
-	Kit.add_sphere(head, 0.17, Vector3(0, 0.17, -0.01), m_skin, Vector3(0.92, 1.02, 0.95))
-	# hood
-	var hood := Kit.add_sphere(head, 0.2, Vector3(0, 0.2, 0.045), m_tunic, Vector3(0.98, 1.02, 0.95), 14, 8)
-	hood.name = "Hood"
-	Kit.add_sphere(head, 0.195, Vector3(0, 0.235, 0.09), m_cloak, Vector3(1.05, 0.72, 0.95), 12, 6)
-	# hair fringe / scarf
-	Kit.add_cyl(head, 0.14, 0.16, 0.09, Vector3(0, 0.015, 0), m_cloth, Vector3.ZERO, 10)
-	Kit.add_box(head, Vector3(0.08, 0.03, 0.03), Vector3(0.06, 0.175, -0.165), m_dark)
-	Kit.add_box(head, Vector3(0.08, 0.03, 0.03), Vector3(-0.06, 0.175, -0.165), m_dark)
-
-	# arms
-	arm_l = Node3D.new(); arm_l.position = Vector3(0.34, 0.5, 0); torso.add_child(arm_l)
-	Kit.add_capsule(arm_l, 0.078, 0.42, Vector3(0, -0.2, 0), m_tunic)
-	elbow_l = Node3D.new(); elbow_l.position = Vector3(0, -0.4, 0); arm_l.add_child(elbow_l)
-	Kit.add_capsule(elbow_l, 0.068, 0.4, Vector3(0, -0.19, 0), m_leather)
-	Kit.add_sphere(elbow_l, 0.072, Vector3(0, -0.4, 0), m_dark)
-	arm_r = Node3D.new(); arm_r.position = Vector3(-0.34, 0.5, 0); torso.add_child(arm_r)
-	Kit.add_capsule(arm_r, 0.078, 0.42, Vector3(0, -0.2, 0), m_tunic)
-	elbow_r = Node3D.new(); elbow_r.position = Vector3(0, -0.4, 0); arm_r.add_child(elbow_r)
-	Kit.add_capsule(elbow_r, 0.068, 0.4, Vector3(0, -0.19, 0), m_leather)
-	Kit.add_sphere(elbow_r, 0.072, Vector3(0, -0.4, 0), m_dark)
-
-	# sword in right hand
+	# sword in the right hand
+	var m_grip := Kit.mat(Color(0.31, 0.20, 0.12), 0.8)
+	var m_gold := Kit.mat(Color(0.78, 0.60, 0.28), 0.38, 0.75)
+	var m_blade := Kit.mat(Color(0.78, 0.80, 0.86), 0.22, 0.9, Color(1.0, 0.55, 0.2), 0.45)
+	var hb := rig.attach("hand_r", Vector3(0.0, -0.035, -0.005))
 	sword = Node3D.new()
-	sword.position = Vector3(0, -0.42, 0)
-	elbow_r.add_child(sword)
-	Kit.add_cyl(sword, 0.022, 0.022, 0.22, Vector3(0, 0, 0), m_leather, Vector3(90, 0, 0), 8)
-	Kit.add_box(sword, Vector3(0.24, 0.055, 0.055), Vector3(0, 0, -0.1), m_gold)
-	Kit.add_box(sword, Vector3(0.055, 0.028, 1.0), Vector3(0, 0, -0.64), m_blade)
-	Kit.add_box(sword, Vector3(0.03, 0.028, 0.16), Vector3(0, 0, -1.17), m_blade)
-
-	# cloak
-	cloak = Node3D.new(); cloak.position = Vector3(0, 0.56, 0.2); torso.add_child(cloak)
-	var c1 := Kit.add_box(cloak, Vector3(0.56, 0.62, 0.035), Vector3(0, -0.28, 0.06), m_cloak)
-	c1.rotation_degrees.x = -6.0
-	var c2 := Kit.add_box(cloak, Vector3(0.6, 0.5, 0.035), Vector3(0, -0.82, 0.115), m_cloak)
-	c2.rotation_degrees.x = -10.0
-	c2.name = "CloakLower"
+	sword.name = "Sword"
+	hb.add_child(sword)
+	Kit.add_cyl(sword, 0.022, 0.022, 0.24, Vector3(0, 0, 0.02), m_grip, Vector3(90, 0, 0), 8)
+	Kit.add_box(sword, Vector3(0.25, 0.055, 0.06), Vector3(0, 0, -0.12), m_gold)
+	Kit.add_box(sword, Vector3(0.062, 0.030, 1.0), Vector3(0, 0, -0.66), m_blade)
+	Kit.add_box(sword, Vector3(0.034, 0.030, 0.18), Vector3(0, 0, -1.20), m_blade)
+	Kit.add_box(sword, Vector3(0.10, 0.045, 0.05), Vector3(0, 0, 0.16), m_gold)
 
 	# sword trail
 	trail_mat = ShaderMaterial.new()
@@ -608,7 +545,7 @@ func _process_movement(dt: float) -> void:
 	# facing
 	if (state != State.ATTACK) and wish.length() > 0.12 and state != State.ROLL:
 		var target_face := atan2(-wish.x, -wish.z)
-		facing = lerp_angle(facing, target_face, clampf(dt * 11.0, 0.0, 1.0))
+		facing = lerp_angle(facing, target_face, clampf(dt * 18.0, 0.0, 1.0))
 
 	# vertical
 	var gh := world.surface_height(position.x, position.z, position.y)
@@ -684,13 +621,7 @@ func _update_camera(dt: float) -> void:
 	if cam == null or cam_override:
 		return
 	look_idle += dt
-	# gentle auto-align behind the player when running and not dragging
-	if look_idle > 1.6 and speed_cur > 3.0 and state == State.NORMAL:
-		var mv := _wish_dir()
-		if mv.length() > 0.2:
-			var want := atan2(-mv.x, -mv.z)
-			# camera yaw that looks along mv: forward = (-sin(yaw), -cos(yaw))
-			cam_yaw = lerp_angle(cam_yaw, want, clampf(dt * 0.9, 0.0, 1.0))
+	# Diablo-style: camera stays fixed behind the player; no auto-rotate.
 	var target := position + Vector3(0, 1.62, 0)
 	if not cam_initialized:
 		cam_target_smooth = target
@@ -718,172 +649,92 @@ func _update_camera(dt: float) -> void:
 
 
 # ---------------------------------------------------------------- animation
+func _smooth(k: float) -> float:
+	return k * k * (3.0 - 2.0 * k)
+
+
+func _override(base: Dictionary, over: Dictionary, w: float) -> Dictionary:
+	var out := base.duplicate()
+	for k in over:
+		out[k] = (out.get(k, Vector3.ZERO) as Vector3).lerp(over[k], w)
+	return out
+
+
+func _attack_pose(base: Dictionary, k2: float) -> Dictionary:
+	var e_w := _smooth(clampf(k2 / 0.3, 0.0, 1.0))
+	var e_s := _smooth(clampf((k2 - 0.3) / 0.25, 0.0, 1.0))
+	var e_r := _smooth(clampf((k2 - 0.65) / 0.35, 0.0, 1.0))
+	var wind := {}
+	var hit := {}
+	if combo == 0:
+		wind = {"spine": Vector3(0.02, 0.80, 0), "chest": Vector3(0.0, 0.25, 0), "upperarm_r": Vector3(0.55, 0.0, -1.30), "forearm_r": Vector3(0.35, 0, 0), "hand_r": Vector3(0, 0, 0), "upperarm_l": Vector3(0.45, 0, 0.35), "forearm_l": Vector3(0.55, 0, 0), "thigh_l": Vector3(0.10, 0, 0.05), "thigh_r": Vector3(-0.08, 0, -0.05)}
+		hit = {"spine": Vector3(0.14, -0.72, 0), "chest": Vector3(0.02, -0.25, 0), "upperarm_r": Vector3(1.25, 0.0, -0.45), "forearm_r": Vector3(0.22, 0, 0), "hand_r": Vector3(0.1, 0, 0), "upperarm_l": Vector3(-0.15, 0, 0.40), "forearm_l": Vector3(0.65, 0, 0), "thigh_l": Vector3(0.24, 0, 0.05), "thigh_r": Vector3(-0.16, 0, -0.05)}
+	elif combo == 1:
+		wind = {"spine": Vector3(0.02, -0.78, 0), "chest": Vector3(0.0, -0.25, 0), "upperarm_r": Vector3(1.15, 0.0, 0.55), "forearm_r": Vector3(0.45, 0, 0), "hand_r": Vector3(0, 0, 0), "upperarm_l": Vector3(-0.2, 0, 0.55), "forearm_l": Vector3(0.5, 0, 0), "thigh_l": Vector3(-0.08, 0, 0.05), "thigh_r": Vector3(0.10, 0, -0.05)}
+		hit = {"spine": Vector3(0.12, 0.76, 0), "chest": Vector3(0.02, 0.22, 0), "upperarm_r": Vector3(1.05, 0.0, -1.25), "forearm_r": Vector3(0.25, 0, 0), "hand_r": Vector3(0.1, 0, 0), "upperarm_l": Vector3(0.25, 0, 0.45), "forearm_l": Vector3(0.7, 0, 0), "thigh_l": Vector3(0.18, 0, 0.05), "thigh_r": Vector3(-0.12, 0, -0.05)}
+	else:
+		wind = {"spine": Vector3(-0.22, 0.20, 0), "chest": Vector3(-0.18, 0.10, 0), "upperarm_r": Vector3(2.95, 0.0, -0.25), "forearm_r": Vector3(0.95, 0, 0), "hand_r": Vector3(0.15, 0, 0), "upperarm_l": Vector3(1.25, 0, 0.35), "forearm_l": Vector3(0.65, 0, 0), "thigh_l": Vector3(-0.10, 0, 0.05), "thigh_r": Vector3(0.30, 0, -0.05), "shin_r": Vector3(-0.35, 0, 0), "_root": Vector3(0, 0.04, 0)}
+		hit = {"spine": Vector3(0.46, -0.22, 0), "chest": Vector3(0.16, -0.08, 0), "upperarm_r": Vector3(0.85, 0.0, -0.15), "forearm_r": Vector3(0.12, 0, 0), "hand_r": Vector3(0.1, 0, 0), "upperarm_l": Vector3(0.15, 0, 0.45), "forearm_l": Vector3(0.85, 0, 0), "thigh_l": Vector3(0.42, 0, 0.05), "thigh_r": Vector3(0.05, 0, -0.05), "shin_l": Vector3(-0.45, 0, 0), "shin_r": Vector3(-0.40, 0, 0), "_root": Vector3(0, -0.06, 0)}
+	var p := _override(base, wind, e_w * (1.0 - e_s))
+	p = _override(p, hit, e_s)
+	p = _override(p, base, e_r)
+	return p
+
+
 func _animate(dt: float) -> void:
-	if body == null:
+	if rig == null:
 		return
 	var sw := clampf(speed_cur / RUN_SPEED, 0.0, 1.6)
 	if grounded and speed_cur > 0.4:
 		anim_phase += dt * (6.2 + 3.6 * sw) * (0.55 + 0.45 * sw)
 	else:
 		anim_phase += dt * 1.2
-
-	var hip_l := 0.0
-	var hip_r := 0.0
-	var knee_lx := 0.0
-	var knee_rx := 0.0
-	var arm_lx := 0.12
-	var arm_rx := -0.25
-	var elb_l := -0.25
-	var elb_r := -0.55
-	var torso_rx := 0.06 * sw
-	var torso_ry := 0.0
+	var P := rig.loco_humanoid(sw if (grounded or swimming) else 0.0, anim_phase)
 	var body_y := 0.0
 	var body_rx := 0.0
-	var arm_lz := 0.0
-	var arm_rz := 0.0
-	var head_rx := 0.0
 
 	if state == State.DEAD:
-		body_rx = -1.35
-		body_y = -0.55
+		body_rx = -1.45
+		body_y = -0.62
+		P = {"upperarm_l": Vector3(0.5, 0, 0.95), "upperarm_r": Vector3(0.35, 0, -0.85), "forearm_l": Vector3(0.3, 0, 0), "forearm_r": Vector3(0.25, 0, 0), "thigh_l": Vector3(0.1, 0, 0.10), "thigh_r": Vector3(-0.05, 0, -0.08), "shin_l": Vector3(-0.15, 0, 0), "shin_r": Vector3(-0.05, 0, 0), "head": Vector3(0.25, 0.3, 0)}
 	elif state == State.CLIMB:
 		var cp := Time.get_ticks_msec() * 0.008
-		arm_lx = -2.55 + sin(cp) * 0.45
-		arm_rx = -2.55 - sin(cp) * 0.45
-		elb_l = -0.7
-		elb_r = -0.7
-		hip_l = 0.6 + sin(cp) * 0.4
-		hip_r = 0.6 - sin(cp) * 0.4
-		knee_lx = -0.9
-		knee_rx = -0.9
-		torso_rx = 0.15
+		P = {"upperarm_l": Vector3(2.55 + sin(cp) * 0.45, 0, 0.18), "upperarm_r": Vector3(2.55 - sin(cp) * 0.45, 0, -0.18), "forearm_l": Vector3(0.75, 0, 0), "forearm_r": Vector3(0.75, 0, 0), "thigh_l": Vector3(0.75 + sin(cp) * 0.40, 0, 0.05), "thigh_r": Vector3(0.75 - sin(cp) * 0.40, 0, -0.05), "shin_l": Vector3(-0.95, 0, 0), "shin_r": Vector3(-0.95, 0, 0), "spine": Vector3(0.12, sin(cp) * 0.08, 0), "head": Vector3(-0.25, 0, 0)}
 	elif swimming:
-		arm_lx = -1.6 + sin(anim_phase * 2.2) * 0.9
-		arm_rx = -1.6 - sin(anim_phase * 2.2) * 0.9
-		arm_lz = 0.4
-		arm_rz = -0.4
+		var swp := anim_phase * 2.2
+		P = {"upperarm_l": Vector3(1.55 + sin(swp) * 0.85, 0, 0.40), "upperarm_r": Vector3(1.55 - sin(swp) * 0.85, 0, -0.40), "forearm_l": Vector3(0.35, 0, 0), "forearm_r": Vector3(0.35, 0, 0), "thigh_l": Vector3(0.25 + sin(swp * 0.9) * 0.22, 0, 0.05), "thigh_r": Vector3(0.25 - sin(swp * 0.9) * 0.22, 0, -0.05), "shin_l": Vector3(-0.30, 0, 0), "shin_r": Vector3(-0.30, 0, 0), "spine": Vector3(-0.10, 0, 0), "head": Vector3(-0.45, 0, 0)}
 		body_rx = 0.85
 		body_y = 0.15
-		hip_l = 0.25 + sin(anim_phase * 2.0) * 0.2
-		hip_r = 0.25 - sin(anim_phase * 2.0) * 0.2
-		knee_lx = -0.3
-		knee_rx = -0.3
 	elif state == State.ROLL:
 		var k := clampf(state_t / ROLL_TIME, 0.0, 1.0)
 		body_rx = k * TAU
-		body_y = 0.55 - 0.15 * sin(k * PI)
-		hip_l = 1.5
-		hip_r = 1.5
-		knee_lx = -2.0
-		knee_rx = -2.0
-		arm_lx = -1.2
-		arm_rx = -1.2
-		elb_l = -1.4
-		elb_r = -1.4
+		body_y = 0.42 - 0.10 * sin(k * PI)
+		P = {"thigh_l": Vector3(1.5, 0, 0.06), "thigh_r": Vector3(1.5, 0, -0.06), "shin_l": Vector3(-2.0, 0, 0), "shin_r": Vector3(-2.0, 0, 0), "upperarm_l": Vector3(1.25, 0, 0.30), "upperarm_r": Vector3(1.25, 0, -0.30), "forearm_l": Vector3(1.4, 0, 0), "forearm_r": Vector3(1.4, 0, 0), "spine": Vector3(0.55, 0, 0), "chest": Vector3(0.35, 0, 0), "head": Vector3(0.45, 0, 0)}
 	elif state == State.ATTACK:
-		var k2 := clampf(state_t / ATTACK_TIME, 0.0, 1.0)
-		var wind := clampf(k2 / 0.3, 0.0, 1.0)
-		var strike := clampf((k2 - 0.3) / 0.25, 0.0, 1.0)
-		var rec := clampf((k2 - 0.65) / 0.35, 0.0, 1.0)
-		var e_w := wind * wind * (3.0 - 2.0 * wind)
-		var e_s := strike * strike * (3.0 - 2.0 * strike)
-		var e_r := rec * rec * (3.0 - 2.0 * rec)
-		if combo == 0:
-			# right-to-left horizontal slash
-			torso_ry = lerpf(lerpf(0.0, 0.85, e_w), -0.75, e_s)
-			arm_rx = lerpf(lerpf(-0.25, -1.35, e_w), -1.25, e_s)
-			arm_rz = lerpf(lerpf(0.0, -1.15, e_w), -0.2, e_s) + e_r * 0.0
-			elb_r = -0.35
-			arm_lx = 0.5
-			arm_lz = 0.3
-			body_rx = 0.12 * e_s
-		elif combo == 1:
-			# left-to-right backhand
-			torso_ry = lerpf(lerpf(0.0, -0.85, e_w), 0.8, e_s)
-			arm_rx = lerpf(lerpf(-0.25, -1.35, e_w), -1.25, e_s)
-			arm_rz = lerpf(lerpf(0.0, 0.85, e_w), -0.75, e_s)
-			elb_r = -0.3
-			arm_lx = 0.35
-			arm_lz = 0.4
-			body_rx = 0.1 * e_s
-		else:
-			# heavy overhead chop
-			arm_rx = lerpf(lerpf(-0.25, -2.75, e_w), 0.75, e_s)
-			arm_rz = -0.15
-			elb_r = lerpf(-1.1, -0.15, e_s)
-			torso_ry = lerpf(0.15, -0.25, e_s)
-			torso_rx = lerpf(-0.2, 0.42, e_s) * (1.0 - e_r)
-			arm_lx = -0.9 * e_w + 0.2
-			arm_lz = 0.35
-			body_rx = 0.16 * e_s
-			hip_r = 0.35 * e_s
-			knee_rx = -0.4 * e_s
+		P = _attack_pose(P, clampf(state_t / ATTACK_TIME, 0.0, 1.0))
 	elif not grounded and not swimming:
-		# jump / fall pose
-		hip_l = 0.55
-		hip_r = 0.1
-		knee_lx = -1.0
-		knee_rx = -0.5
-		arm_lx = -0.5
-		arm_rx = -0.55
-		arm_lz = 0.55
-		arm_rz = -0.55
-		body_rx = clampf(-vel.y * 0.02, -0.15, 0.2)
+		var fall := clampf(-vel.y * 0.035, 0.0, 1.0)
+		P = _override(P, {"thigh_l": Vector3(0.60, 0, 0.06), "thigh_r": Vector3(0.12, 0, -0.06), "shin_l": Vector3(-1.0, 0, 0), "shin_r": Vector3(-0.5, 0, 0), "upperarm_l": Vector3(-0.45, 0, 0.50 + fall * 0.35), "upperarm_r": Vector3(-0.40, 0, -0.50 - fall * 0.35), "forearm_l": Vector3(0.55, 0, 0), "forearm_r": Vector3(0.6, 0, 0), "spine": Vector3(0.10 - fall * 0.15, 0, 0), "head": Vector3(-0.12, 0, 0)}, 0.92)
 	else:
-		# run / idle cycle
-		var s := sin(anim_phase)
-		hip_l = s * 0.78 * sw
-		hip_r = -s * 0.78 * sw
-		knee_lx = -maxf(0.0, -sin(anim_phase + 0.7)) * 1.15 * sw - 0.05
-		knee_rx = -maxf(0.0, -sin(anim_phase + 0.7 + PI)) * 1.15 * sw - 0.05
-		arm_lx = -s * 0.62 * sw + 0.1
-		arm_rx = s * 0.42 * sw - 0.3
-		elb_l = -0.3 - 0.45 * sw
-		elb_r = -0.6 - 0.3 * sw
-		arm_lz = 0.08
-		arm_rz = -0.1
-		body_y = absf(sin(anim_phase)) * 0.06 * sw
-		torso_ry = s * 0.12 * sw
-		torso_rx = 0.16 * sw
-		head_rx = -0.08 * sw
-		# idle breathing
-		if speed_cur < 0.4:
-			body_y = sin(anim_phase * 1.4) * 0.012
-			arm_rx = -0.28 + sin(anim_phase * 1.4) * 0.03
-			arm_lx = 0.1 + sin(anim_phase * 1.4) * 0.03
-		# low stamina: slump
+		# low stamina slump
 		if stamina < 12.0:
-			torso_rx += 0.15
-			arm_rx += 0.1
+			CharRig.add_pose(P, "spine", Vector3(0.17, 0, 0), 0.5)
+			CharRig.add_pose(P, "upperarm_r", Vector3(0.2, 0, -0.16), 0.5)
+			CharRig.add_pose(P, "head", Vector3(0.12, 0, 0), 0.5)
 
 	# casting pose overrides right arm when not attacking
 	if cast_t > 0.0 and state != State.ATTACK and state != State.CLIMB and alive:
-		var ck := 1.0 - cast_t / 0.45
-		var lift := sin(clampf(ck, 0.0, 1.0) * PI)
-		arm_rx = lerpf(arm_rx, -2.2, lift)
-		arm_rz = lerpf(arm_rz, -0.25, lift)
-		elb_r = lerpf(elb_r, -0.15, lift)
+		var lift := sin(clampf(1.0 - cast_t / 0.45, 0.0, 1.0) * PI)
+		CharRig.add_pose(P, "upperarm_r", Vector3(2.15, 0, -0.20), lift)
+		CharRig.add_pose(P, "forearm_r", Vector3(0.15, 0, 0), lift)
+		CharRig.add_pose(P, "hand_r", Vector3(0.25, 0, 0), lift)
 
-	# apply
-	leg_l.rotation.x = hip_l
-	leg_r.rotation.x = hip_r
-	knee_l.rotation.x = knee_lx
-	knee_r.rotation.x = knee_rx
-	arm_l.rotation.x = arm_lx
-	arm_r.rotation.x = arm_rx
-	arm_l.rotation.z = arm_lz
-	arm_r.rotation.z = arm_rz
-	elbow_l.rotation.x = elb_l
-	elbow_r.rotation.x = elb_r
-	torso.rotation.x = torso_rx
-	torso.rotation.y = torso_ry
-	head.rotation.x = head_rx
+	# cloak sway is part of the cape bone pose
+	CharRig.add_pose(P, "cape", Vector3(0.10 + sw * 0.28 + sin(anim_phase * 1.3) * 0.04 * sw, 0, 0))
+	rig.apply(P)
 	body.position.y = body_y
 	body.rotation.x = body_rx
 	model_facing()
-	# cloak sway
-	var sway := clampf(speed_cur / RUN_SPEED, 0.0, 1.4)
-	cloak.rotation.x = 0.12 + sway * 0.38 + sin(anim_phase * 1.3) * 0.05 * sway
 	# lantern
 	var want_lantern := Game.sky_is_night() if Game.main != null else false
 	if want_lantern != lantern_on:
@@ -891,7 +742,6 @@ func _animate(dt: float) -> void:
 	var target_e := 1.25 if lantern_on else 0.0
 	lantern.light_energy = lerpf(lantern.light_energy, target_e, clampf(dt * 3.0, 0.0, 1.0))
 	lantern_orb.visible = lantern_on
-	# visor/hurt tint omitted; blink while invulnerable
 	body.visible = not (invuln > 0.0 and state != State.ROLL and alive and fmod(Time.get_ticks_msec() * 0.012, 2.0) < 0.45 and hurt_flash > 0.0)
 
 
