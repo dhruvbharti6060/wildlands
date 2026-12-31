@@ -1,486 +1,460 @@
 class_name UI
-extends CanvasLayer
-## Mobile-first HUD: joystick, virtual buttons, menus, shop, missions, events, settings.
+extends "res://scripts/ui_panels.gd"
 
-const JOY_RADIUS := 72.0
-const KNOB_RADIUS := 30.0
-
-var main: Main
-var player: Player
-var joy_base: Control
-var joy_knob: Control
-var joy_active := false
-var joy_touch_id := -1
-var joy_center := Vector2.ZERO
-var joy_dead := 0.10
-
-var btns: Dictionary = {}
-var btn_rects: Dictionary = {}
-var btn_press: Dictionary = {}
-var btn_touch_ids: Dictionary = {}
-var cam_touch_id := -1
-var cam_last := Vector2.ZERO
-var pinch_last := 0.0
-var two_finger := false
-var two_finger_center := Vector2.ZERO
-var two_finger_dist := 0.0
-
-var panels: Dictionary = {}
-var panel_stack: Array = []
-var menu_open := false
-var shop_open := false
-var inv_open := false
-var map_open := false
-var settings_open := false
-var mission_open := false
-var event_open := false
-var modal_open := false
-var pause_open := false
-var quest_open := false
-var interact_prompt := ""
-var interact_visible := false
-var toast_queue: Array = []
-var toast_active: Control = null
-var toast_timer := 0.0
-var minimap: TextureRect
-var minimap_img: Image
-var minimap_tex: ImageTexture
-var minimap_size := Vector2i(180, 180)
-var minimap_dirty := true
-var minimap_timer := 0.0
-
-var gold_label: Label
-var gem_label: Label
-var hp_bar: ProgressBar
-var sp_bar: ProgressBar
-var fp_bar: ProgressBar
-var lvl_label: Label
-var day_label: Label
-var fps_label: Label
-var fps_timer := 0.0
-var fps_acc := 0.0
-var fps_n := 0
-
-var debug_visible := false
-var debug_label: Label
-var fps_cap := 60
-var graphics_quality := 1
-var gyro_enabled := false
-var haptics := true
-var show_fps := false
-var touch_deadzone := 0.10
-var invert_y := false
-
-# --- layout ---
-var root: Control
-var top_bar: HBoxContainer
-var bottom_bar: HBoxContainer
-var left_cluster: Control
-var right_cluster: Control
-var screen: Control
-
-var safe_top := 0.0
-var safe_bottom := 0.0
-var safe_left := 0.0
-var safe_right := 0.0
+# ------------------------------------------------------------ death / end
+func _build_death() -> void:
+	death_panel = _panel(Color(0.08, 0.03, 0.04, 0.92), Color(1.0, 0.45, 0.35, 0.5), 20)
+	death_panel.anchor_left = 0.5
+	death_panel.anchor_top = 0.5
+	death_panel.anchor_right = 0.5
+	death_panel.anchor_bottom = 0.5
+	death_panel.offset_left = -300
+	death_panel.offset_right = 300
+	death_panel.offset_top = -140
+	death_panel.offset_bottom = 140
+	root.add_child(death_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	death_panel.add_child(v)
+	var t := _label("THE GLOOM TOOK YOU", 36, Color(1.0, 0.55, 0.45))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var s := _label("The last campfire you rested at still burns. Rise again, Wayfinder.", 19, Color(0.92, 0.88, 0.84))
+	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(s)
+	var b := _button("Rise Again", func(): Game.main.respawn_player(), 24, Vector2(300, 60), true)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(b)
 
 
-func _ready() -> void:
-	layer = 10
-	root = Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(root)
-	main = get_parent().get_node_or_null("Main")
-	player = get_parent().get_node_or_null("Player")
-	_apply_safe_area()
-	_build_hud()
-	_build_panels()
-	_apply_settings()
+func show_death() -> void:
+	death_panel.visible = true
 
 
-func _apply_safe_area() -> void:
-	var vp := get_viewport().get_visible_rect().size
-	# simple safe area: top 34, bottom 34, sides 16 on phones
-	if vp.x < vp.y:
-		safe_top = 34.0
-		safe_bottom = 28.0
-		safe_left = 16.0
-		safe_right = 16.0
-	else:
-		safe_top = 24.0
-		safe_bottom = 20.0
-		safe_left = 24.0
-		safe_right = 24.0
+func hide_death() -> void:
+	death_panel.visible = false
 
 
-func _build_hud() -> void:
-	# top bar
-	top_bar = HBoxContainer.new()
-	top_bar.position = Vector2(safe_left, safe_top)
-	top_bar.size = Vector2(0, 40)
-	root.add_child(top_bar)
-
-	gold_label = _label("Gold: 0", Color(1.0, 0.85, 0.4))
-	top_bar.add_child(gold_label)
-	gem_label = _label("Gems: 0", Color(0.6, 0.85, 1.0))
-	top_bar.add_child(gem_label)
-	lvl_label = _label("Lv 1", Color(0.9, 0.9, 1.0))
-	top_bar.add_child(lvl_label)
-	day_label = _label("Day 1", Color(0.85, 0.85, 0.9))
-	top_bar.add_child(day_label)
-
-	# bars
-	var bars := VBoxContainer.new()
-	bars.position = Vector2(safe_left, safe_top + 46)
-	root.add_child(bars)
-	hp_bar = _bar(Color(0.85, 0.25, 0.25))
-	sp_bar = _bar(Color(0.95, 0.85, 0.3))
-	fp_bar = _bar(Color(0.35, 0.7, 1.0))
-	bars.add_child(_labeled_bar("HP", hp_bar))
-	bars.add_child(_labeled_bar("SP", sp_bar))
-	bars.add_child(_labeled_bar("FP", fp_bar))
-
-	# fps
-	fps_label = _label("", Color(0.6, 0.9, 0.6))
-	fps_label.position = Vector2(safe_left, safe_top + 130)
-	fps_label.visible = show_fps
-	root.add_child(fps_label)
-
-	# joystick
-	joy_base = Control.new()
-	joy_base.size = Vector2(JOY_RADIUS * 2, JOY_RADIUS * 2)
-	joy_base.position = Vector2(safe_left + 8, 0)
-	joy_base.z_index = 5
-	root.add_child(joy_base)
-	var jb := TextureRect.new()
-	jb.size = joy_base.size
-	jb.modulate = Color(1, 1, 1, 0.22)
-	# draw circle via stylebox
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.1, 0.1, 0.15, 0.55)
-	sb.corner_radius_top_left = JOY_RADIUS
-	sb.corner_radius_top_right = JOY_RADIUS
-	sb.corner_radius_bottom_left = JOY_RADIUS
-	sb.corner_radius_bottom_right = JOY_RADIUS
-	jb.add_theme_stylebox_override("normal", sb)
-	joy_base.add_child(jb)
-	joy_knob = Control.new()
-	joy_knob.size = Vector2(KNOB_RADIUS * 2, KNOB_RADIUS * 2)
-	joy_knob.position = Vector2(JOY_RADIUS - KNOB_RADIUS, JOY_RADIUS - KNOB_RADIUS)
-	joy_base.add_child(joy_knob)
-	var kb := StyleBoxFlat.new()
-	kb.bg_color = Color(0.9, 0.6, 0.25, 0.75)
-	kb.corner_radius_top_left = KNOB_RADIUS
-	kb.corner_radius_top_right = KNOB_RADIUS
-	kb.corner_radius_bottom_left = KNOB_RADIUS
-	kb.corner_radius_bottom_right = KNOB_RADIUS
-	var kr := TextureRect.new()
-	kr.size = joy_knob.size
-	kr.add_theme_stylebox_override("normal", kb)
-	joy_knob.add_child(kr)
-
-	# right cluster buttons
-	right_cluster = Control.new()
-	root.add_child(right_cluster)
-	_layout_buttons()
-
-	# bottom bar quick buttons
-	bottom_bar = HBoxContainer.new()
-	root.add_child(bottom_bar)
-	var b_items := [
-		{"id": "menu", "label": "Menu", "color": Color(0.7, 0.7, 0.75)},
-		{"id": "inv", "label": "Inv", "color": Color(0.7, 0.7, 0.75)},
-		{"id": "map", "label": "Map", "color": Color(0.7, 0.7, 0.75)},
-		{"id": "shop", "label": "Shop", "color": Color(0.9, 0.75, 0.3)},
-		{"id": "quest", "label": "Quest", "color": Color(0.7, 0.85, 0.4)},
-	]
-	for it in b_items:
-		var btn := _make_button(it["id"], it["label"], it["color"], Vector2(74, 40))
-		bottom_bar.add_child(btn)
+func _build_ending() -> void:
+	ending_panel = _panel(Color(0.035, 0.05, 0.075, 0.95), Color(1.0, 0.8, 0.5, 0.45), 22)
+	ending_panel.anchor_left = 0.5
+	ending_panel.anchor_top = 0.5
+	ending_panel.anchor_right = 0.5
+	ending_panel.anchor_bottom = 0.5
+	ending_panel.offset_left = -360
+	ending_panel.offset_right = 360
+	ending_panel.offset_top = -270
+	ending_panel.offset_bottom = 270
+	root.add_child(ending_panel)
 
 
-func _layout_buttons() -> void:
-	var vp := get_viewport().get_visible_rect().size
-	var cx := vp.x - safe_right - 92
-	var cy := vp.y - safe_bottom - 100
-	var spacing := 74.0
-	var ids := ["attack", "jump", "roll", "bolt", "nova", "heal"]
-	var labels := ["ATK", "JMP", "ROLL", "BOLT", "NOVA", "HEAL"]
-	var colors := [Color(0.95, 0.4, 0.35), Color(0.4, 0.7, 1.0), Color(0.95, 0.85, 0.3), Color(0.6, 0.45, 1.0), Color(1.0, 0.5, 0.2), Color(0.45, 0.95, 0.5)]
-	var positions := [
-		Vector2(cx, cy),
-		Vector2(cx - spacing, cy + 30),
-		Vector2(cx - spacing * 0.5, cy - spacing * 0.9),
-		Vector2(cx - spacing * 1.6, cy - 10),
-		Vector2(cx - spacing * 1.9, cy - spacing * 1.0),
-		Vector2(cx - spacing * 0.2, cy + spacing * 0.9),
-	]
-	for i in ids.size():
-		if not btns.has(ids[i]):
-			var b := _make_button(ids[i], labels[i], colors[i], Vector2(62, 62))
-			btns[ids[i]] = b
-			root.add_child(b)
-		btns[ids[i]].position = positions[i]
-		btn_rects[ids[i]] = Rect2(positions[i], Vector2(62, 62))
-	joy_base.position = Vector2(safe_left + 8, vp.y - safe_bottom - JOY_RADIUS * 2 - 16)
-	bottom_bar.position = Vector2(safe_left + 16, vp.y - safe_bottom - 46)
+func show_ending() -> void:
+	for c in ending_panel.get_children():
+		c.queue_free()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	ending_panel.add_child(v)
+	var t := _label("DAWN RETURNS", 46, Color(1.0, 0.88, 0.6))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var sub := _label("Five beacons burn. The Hollow Warden is dust, and the Ember Covenant is fulfilled.", 20, Color(0.93, 0.9, 0.84))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(sub)
+	var mins := int(Game.play_seconds) / 60
+	var secs := int(Game.play_seconds) % 60
+	var stat_text := "Time  %d:%02d\nDays in the valley  %d\nGloom defeated  %d\nChests opened  %d\nAether Crystals  %d/%d\nDeaths  %d" % [mins, secs, Game.day, int(Game.stats.get("kills", 0)), int(Game.stats.get("chests", 0)), Game.crystals.size(), Game.crystals_total(), int(Game.stats.get("deaths", 0))]
+	var st := _label(stat_text, 21, Color(0.94, 0.92, 0.86))
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(st)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	row.add_child(_button("Keep Exploring", func():
+		ending_panel.visible = false
+		get_tree().paused = false, 22, Vector2(240, 56), true))
+	row.add_child(_button("Return to Title", func():
+		ending_panel.visible = false
+		get_tree().paused = false
+		Game.main.quit_to_title(), 22, Vector2(240, 56)))
+	ending_panel.visible = true
+	get_tree().paused = true
 
 
-func _make_button(id: String, label: String, color: Color, size: Vector2) -> Button:
-	var b := Button.new()
-	b.text = label
-	b.custom_minimum_size = size
-	b.size = size
-	b.modulate = color
-	b.focus_mode = Control.FOCUS_NONE
-	b.z_index = 5
-	b.pressed.connect(func(): _on_button(id))
-	return b
-
-
-func _label(text: String, color: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.modulate = color
-	l.add_theme_font_size_override("font_size", 14)
-	return l
-
-
-func _bar(color: Color) -> ProgressBar:
-	var p := ProgressBar.new()
-	p.custom_minimum_size = Vector2(150, 16)
-	p.max_value = 100.0
-	p.value = 100.0
-	p.show_percentage = false
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = color
-	p.add_theme_stylebox_override("fill", sb)
-	var sb2 := StyleBoxFlat.new()
-	sb2.bg_color = Color(0.05, 0.05, 0.08, 0.7)
-	p.add_theme_stylebox_override("background", sb2)
-	return p
-
-
-func _labeled_bar(name: String, bar: ProgressBar) -> HBoxContainer:
-	var h := HBoxContainer.new()
-	var l := Label.new()
-	l.text = name
-	l.custom_minimum_size = Vector2(28, 0)
-	h.add_child(l)
-	h.add_child(bar)
-	return h
-
-
-func _build_panels() -> void:
-	# minimal: menu, shop, inventory, map, settings, mission, event, modal, pause, quest
-	for n in ["menu", "shop", "inv", "map", "settings", "mission", "event", "modal", "pause", "quest"]:
-		var p := PanelContainer.new()
-		p.name = n
-		p.visible = false
-		p.z_index = 20
-		root.add_child(p)
-		panels[n] = p
-		var vbox := VBoxContainer.new()
-		p.add_child(vbox)
-		var title := Label.new()
-		title.text = n.capitalize()
-		vbox.add_child(title)
-		var close := Button.new()
-		close.text = "Close"
-		close.pressed.connect(func(): close_panel(n))
-		vbox.add_child(close)
-
-
-func open_panel(name: String) -> void:
-	if panels.has(name):
-		panels[name].visible = true
-		modal_open = name == "modal"
-		panel_stack.append(name)
-
-
-func close_panel(name: String) -> void:
-	if panels.has(name):
-		panels[name].visible = false
-		modal_open = false
-		if name in panel_stack:
-			panel_stack.erase(name)
-
-
-func close_top_panel() -> void:
-	if panel_stack.size() > 0:
-		var n: String = panel_stack.pop_back()
-		if panels.has(n):
-			panels[n].visible = false
-		modal_open = false
-
-
-func _on_button(id: String) -> void:
-	match id:
-		"attack":
-			if player != null:
-				player.press_attack()
-		"jump":
-			if player != null:
-				player.press_jump()
-		"roll":
-			if player != null:
-				player.press_roll()
-		"bolt":
-			if player != null:
-				player.press_bolt()
-		"nova":
-			if player != null:
-				player.press_nova()
-		"heal":
-			if player != null:
-				player.press_heal()
-		"menu":
-			open_panel("menu")
-		"inv":
-			open_panel("inv")
-		"map":
-			open_panel("map")
-		"shop":
-			open_panel("shop")
+# ---------------------------------------------------------------- toasts
+func toast(text: String, kind := "info") -> void:
+	if toast_box == null:
+		return
+	var col := Color(1.0, 0.92, 0.75)
+	var icon := "*"
+	match kind:
+		"reward":
+			col = Color(1.0, 0.85, 0.42)
+			icon = "+"
 		"quest":
-			open_panel("quest")
+			col = Color(0.62, 0.9, 1.0)
+			icon = "!"
+		"warn":
+			col = Color(1.0, 0.6, 0.45)
+			icon = "!"
+	var p := _panel(Color(0.03, 0.045, 0.07, 0.72), Color(col.r, col.g, col.b, 0.35), 10)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var l := _label("%s  %s" % [icon, text], 18, col)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(l)
+	toast_box.add_child(p)
+	while toast_box.get_child_count() > 4:
+		var old := toast_box.get_child(0)
+		toast_box.remove_child(old)
+		old.queue_free()
+	p.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(p, "modulate:a", 1.0, 0.18)
+	tw.tween_interval(3.2)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
 
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		var t: InputEventScreenTouch = event
-		if t.pressed:
-			# joystick touch
-			if joy_base.get_global_rect().has_point(t.position):
-				joy_active = true
-				joy_touch_id = t.index
-				joy_center = joy_base.global_position + Vector2(JOY_RADIUS, JOY_RADIUS)
-				_update_joystick(t.position)
-				get_viewport().set_input_as_handled()
-				return
-			# buttons handled by Control
-		else:
-			if t.index == joy_touch_id:
-				_reset_joystick()
-				joy_touch_id = -1
-				joy_active = false
-	elif event is InputEventScreenDrag:
-		var d: InputEventScreenDrag = event
-		if d.index == joy_touch_id:
-			_update_joystick(d.position)
-			get_viewport().set_input_as_handled()
-
-	# mouse fallback for editor testing
-	if event is InputEventMouseButton:
-		var m: InputEventMouseButton = event
-		if m.button_index == MOUSE_BUTTON_LEFT:
-			if m.pressed and joy_base.get_global_rect().has_point(m.position):
-				joy_active = true
-				joy_center = joy_base.global_position + Vector2(JOY_RADIUS, JOY_RADIUS)
-				_update_joystick(m.position)
-			elif not m.pressed and joy_active:
-				_reset_joystick()
-				joy_active = false
-		# mouse wheel zoom
-		if m.pressed and (m.button_index == MOUSE_BUTTON_WHEEL_UP or m.button_index == MOUSE_BUTTON_WHEEL_DOWN):
-			if player != null:
-				var dlt := -0.4 if m.button_index == MOUSE_BUTTON_WHEEL_UP else 0.4
-				player.cam_dist = clampf(player.cam_dist + dlt, 5.0, 14.0)
-
-	if event is InputEventMouseMotion and joy_active:
-		var mm: InputEventMouseMotion = event
-		_update_joystick(mm.position)
+func quest_complete(title: String, subtitle: String) -> void:
+	Game.audio.play_sfx("sfx_quest", -2.0)
+	show_banner(title, subtitle, Color(1.0, 0.86, 0.5))
 
 
-func _update_joystick(pos: Vector2) -> void:
-	var delta := pos - joy_center
-	var dist := delta.length()
-	if dist > JOY_RADIUS:
-		delta = delta.normalized() * JOY_RADIUS
-		dist = JOY_RADIUS
-	var knob := delta
-	joy_knob.position = Vector2(JOY_RADIUS - KNOB_RADIUS, JOY_RADIUS - KNOB_RADIUS) + knob
-	var v := delta / JOY_RADIUS
-	if v.length() < joy_dead:
-		v = Vector2.ZERO
-	else:
-		v = (v - v.normalized() * joy_dead) / (1.0 - joy_dead)
-		v = v.limit_length(1.0)
-	# screen Y grows downward; forward in world is -Z, so drag-up must yield +Y
-	player.set_move(Vector2(v.x, -v.y))
+func show_banner(title: String, subtitle := "", color := Color(1.0, 0.9, 0.66)) -> void:
+	if banner_root == null:
+		return
+	banner_title.text = title
+	banner_title.add_theme_color_override("font_color", color)
+	banner_sub.text = subtitle
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+	banner_root.modulate.a = 0.0
+	_banner_tween = create_tween()
+	_banner_tween.tween_property(banner_root, "modulate:a", 1.0, 0.35)
+	_banner_tween.tween_interval(2.6)
+	_banner_tween.tween_property(banner_root, "modulate:a", 0.0, 0.7)
 
 
-func _reset_joystick() -> void:
-	joy_knob.position = Vector2(JOY_RADIUS - KNOB_RADIUS, JOY_RADIUS - KNOB_RADIUS)
-	player.set_move(Vector2.ZERO)
+func set_boss_bar(frac: float, visible_now: bool, name_text := "THE HOLLOW WARDEN") -> void:
+	if boss_root == null:
+		return
+	boss_root.visible = visible_now
+	if visible_now:
+		boss_name.text = name_text
+		boss_fill.size.x = maxf(2.0, 596.0 * clampf(frac, 0.0, 1.0))
 
 
-func _process(delta: float) -> void:
-	# update bars
-	if player != null:
-		hp_bar.value = player.hp
-		sp_bar.value = player.stamina
-		fp_bar.value = player.focus
-		hp_bar.max_value = Game.max_hp()
-		sp_bar.max_value = Game.max_stamina()
-		fp_bar.max_value = Game.max_focus()
-	gold_label.text = "Gold: %d" % Game.gold
-	gem_label.text = "Gems: %d" % Game.gems
-	lvl_label.text = "Lv %d" % Game.level
-	day_label.text = "Day %d" % Game.day
-	if show_fps:
-		fps_timer += delta
-		fps_acc += 1.0 / maxf(delta, 0.0001)
-		fps_n += 1
-		if fps_timer >= 0.5:
-			fps_label.text = "%.0f fps" % (fps_acc / fps_n)
-			fps_timer = 0.0
-			fps_acc = 0.0
-			fps_n = 0
-	# minimap
-	minimap_timer += delta
-	if minimap_timer > 0.25:
-		minimap_timer = 0.0
-		minimap_dirty = true
-	if minimap_dirty:
-		_update_minimap()
-		minimap_dirty = false
-	# toast
-	if toast_active != null:
-		toast_timer -= delta
-		if toast_timer <= 0.0:
-			toast_active.queue_free()
-			toast_active = null
+func set_prompt(text: String, can_use := true) -> void:
+	if lbl_prompt == null:
+		return
+	lbl_prompt.text = text
+	btn_interact.visible = text != "" and can_use
+	btn_interact.enabled = text != "" and can_use
 
 
-func show_toast(text: String, kind: String) -> void:
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.modulate = Color(1, 0.9, 0.4) if kind == "warn" else Color(1, 1, 1)
-	lbl.position = Vector2(get_viewport().get_visible_rect().size.x * 0.5 - 120, safe_top + 80)
-	root.add_child(lbl)
-	toast_active = lbl
-	toast_timer = 2.4
+# ------------------------------------------------------------- processing
+func player_bearing() -> float:
+	if player == null:
+		return 0.0
+	return -player.cam_yaw
 
 
-func _update_minimap() -> void:
+func _on_changed() -> void:
 	pass
 
 
-func _apply_settings() -> void:
-	if Game.settings.has("quality"):
-		graphics_quality = int(Game.settings["quality"])
-	if Game.settings.has("fps"):
-		fps_cap = int(Game.settings["fps"])
-	if Game.settings.has("fps_show"):
-		show_fps = bool(Game.settings["fps_show"])
-	if Game.settings.has("gyro"):
-		gyro_enabled = bool(Game.settings["gyro"])
-	if Game.settings.has("haptics"):
-		haptics = bool(Game.settings["haptics"])
-	if Game.settings.has("touch_deadzone"):
-		touch_deadzone = float(Game.settings["touch_deadzone"])
-	joy_dead = touch_deadzone
-	if Game.settings.has("invert_y"):
-		invert_y = bool(Game.settings["invert_y"])
-	fps_label.visible = show_fps
+func _process(delta: float) -> void:
+	if not hud.visible:
+		return
+	var p: Player = player
+	if p == null:
+		return
+	# bars
+	hp_bar.max_value = Game.max_hp()
+	hp_bar.value = p.hp
+	st_bar.max_value = Game.max_stamina()
+	st_bar.value = p.stamina
+	fo_bar.max_value = Game.max_focus()
+	fo_bar.value = p.focus
+	lbl_hp.text = "%d" % int(ceil(p.hp))
+	lbl_coins.text = "Coins %d" % Game.coins
+	lbl_star.text = "Star %d" % Game.starstone
+	lbl_ess.text = "Essence %d" % Game.essence
+	lbl_tonic.text = "Tonic %d/%d" % [Game.tonic_count, Game.tonic_max()]
+	lbl_crystal.text = "Crystal %d/%d" % [Game.crystals.size(), Game.crystals_total()]
+	# clock
+	var hours := fposmod(Game.main.sky.time_of_day * 24.0, 24.0)
+	var hh := int(hours)
+	var mm := int((hours - hh) * 60.0)
+	var wn: String = SkyEnv.WEATHER[Game.main.sky.weather]["label"]
+	lbl_clock.text = "Day %d  ·  %02d:%02d  ·  %s" % [Game.main.sky.day, hh, mm, wn]
+	# buttons enable state
+	btn_bolt.enabled = p.focus >= 15.0
+	btn_nova.enabled = p.focus >= 35.0
+	btn_heal.enabled = Game.tonic_count > 0
+	btn_heal.sub = "F · %d" % Game.tonic_count
+	btn_bolt.cooldown = clampf(p.bolt_cd / 0.45, 0.0, 1.0)
+	btn_nova.cooldown = clampf(p.nova_cd / 1.6, 0.0, 1.0)
+	btn_attack.cooldown = clampf(p.attack_cd / 0.4, 0.0, 1.0)
+	btn_roll.cooldown = clampf(p.roll_cd / 0.7, 0.0, 1.0)
+	# vignette: hurt + low hp
+	var vig := clampf(p.hurt_flash, 0.0, 1.0) * 0.42
+	if p.hp < Game.max_hp() * 0.3 and p.alive:
+		vig = maxf(vig, 0.16 + 0.08 * sin(Time.get_ticks_msec() * 0.005))
+	vignette.color.a = lerpf(vignette.color.a, vig, clampf(delta * 8.0, 0.0, 1.0))
+	# region label
+	var reg: String = Game.region_name(p.position.x, p.position.z)
+	if reg != current_region:
+		current_region = reg
+		region_label_t = 3.0
+		lbl_region.text = reg
+	if region_label_t > 0.0:
+		region_label_t -= delta
+		lbl_region.modulate.a = clampf(region_label_t, 0.0, 1.0)
+	# hint panel fades after a while
+	_hint_t += delta
+	if _hint_t > 22.0:
+		hint_panel.visible = false
+	# quest tracker refresh (throttle)
+	if int(Time.get_ticks_msec() / 300) != _last_tracker_tick:
+		_last_tracker_tick = int(Time.get_ticks_msec() / 300)
+		_update_tracker()
+	# input vector to player
+	if title_shown or modal_kind != "" or pause_menu.visible or not p.alive:
+		p.set_move(Vector2.ZERO)
+		p.set_sprint(false)
+		joystick.vec = Vector2.ZERO
+	else:
+		var kb := Vector2.ZERO
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+			kb.x -= 1.0
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+			kb.x += 1.0
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+			kb.y += 1.0
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+			kb.y -= 1.0
+		var mv := kb + joystick.vec
+		p.set_move(mv.limit_length(1.0))
+		var sp: bool = Input.is_key_pressed(KEY_SHIFT) or btn_sprint.pressed
+		p.set_sprint(sp)
+		# mouse look with right button
+		if mouse_look:
+			var motion := Input.get_last_mouse_velocity() * 0.0006
+			if motion.length() > 0.0001:
+				p.add_cam_look(motion.x * 60.0 * delta, motion.y * 60.0 * delta)
+	# redraw dynamic controls
+	compass.queue_redraw()
+	minimap_overlay.queue_redraw()
+	joystick.queue_redraw()
+	for b in [btn_attack, btn_jump, btn_roll, btn_sprint, btn_bolt, btn_nova, btn_heal, btn_interact]:
+		b.queue_redraw()
+
+
+var _last_tracker_tick := -1
+
+
+func _update_tracker() -> void:
+	var mo := Game.main_objective()
+	var prog := ""
+	if int(mo["need"]) > 1:
+		prog = "  [%d/%d]" % [mo["have"], mo["need"]]
+	var txt := "[color=#ffb85c][b]MAIN STORY[/b][/color]\n" + str(mo["text"]) + prog
+	lbl_quest.text = txt
+	var st := ""
+	for id in Game.SIDE_ORDER:
+		if Game.side[id] == 1:
+			var s: Dictionary = Game.SIDES[id]
+			var so := Game.side_objective(id)
+			st += "[color=#7fd1ff]- %s[/color]  %d/%d\n" % [s["title"], so["have"], so["need"]]
+	lbl_sides.text = st
+	# compass markers + quest target
+	compass_markers.clear()
+	var p: Player = player
+	if p == null:
+		return
+	var here := Vector2(p.position.x, p.position.z)
+	quest_target_pos = Vector2(99999, 99999)
+	var target_key := ""
+	match mo["type"]:
+		"talk", "hit":
+			target_key = "camp"
+		"light":
+			target_key = str(mo["target"])
+		"kill":
+			target_key = "caldera"
+	if target_key != "":
+		var tp := Game.poi_pos(target_key)
+		quest_target_pos = tp
+		var d := tp - here
+		compass_markers.append({"bearing": atan2(d.x, -d.y), "color": Color(1.0, 0.88, 0.45), "pulse": true})
+	for id in Game.BEACONS:
+		var bp := Game.poi_pos(id)
+		var is_lit: bool = Game.beacons.get(id, false)
+		if is_lit and id == target_key:
+			continue
+		var dd := bp - here
+		compass_markers.append({"bearing": atan2(dd.x, -dd.y), "color": Color(1.0, 0.62, 0.45) if is_lit else Color(0.62, 0.45, 0.9), "pulse": false})
+	var cp := Game.poi_pos("camp") - here
+	compass_markers.append({"bearing": atan2(cp.x, -cp.y), "color": Color(0.45, 0.85, 1.0), "pulse": false})
+
+
+# --------------------------------------------------------- touch / input
+func _viewport_size() -> Vector2:
+	return get_viewport().get_visible_rect().size
+
+
+func _hit_button(pos: Vector2) -> ActionButton:
+	for b in [btn_interact, btn_attack, btn_jump, btn_roll, btn_bolt, btn_nova, btn_heal, btn_sprint]:
+		if b.visible and b.get_global_rect().has_point(pos):
+			return b
+	return null
+
+
+func _press_button(b: ActionButton, down: bool) -> void:
+	var p: Player = player
+	b.pressed = down
+	if not down:
+		if b == btn_sprint and p != null:
+			pass
+		return
+	if p == null or not p.alive:
+		return
+	if not b.enabled and b != btn_attack and b != btn_jump and b != btn_roll:
+		return
+	if b == btn_attack:
+		p.press_attack()
+	elif b == btn_jump:
+		p.press_jump()
+	elif b == btn_roll:
+		p.press_roll()
+	elif b == btn_sprint:
+		pass
+	elif b == btn_bolt:
+		p.press_bolt()
+	elif b == btn_nova:
+		p.press_nova()
+	elif b == btn_heal:
+		p.press_heal()
+	elif b == btn_interact:
+		Game.main.interact_pressed()
+
+
+func _input(event: InputEvent) -> void:
+	if title_shown or modal_kind != "" or pause_menu.visible:
+		return
+	if not hud.visible:
+		return
+	if event is InputEventScreenTouch:
+		_handle_touch(event.index, event.pressed, event.position)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		_handle_drag(event.index, event.position, event.relative)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and not event.echo:
+			if event.pressed:
+				_handle_touch(1000, true, event.position)
+			else:
+				_handle_touch(1000, false, event.position)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed and player != null:
+			player.cam_dist = clampf(player.cam_dist - 0.5, 3.6, 11.0)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed and player != null:
+			player.cam_dist = clampf(player.cam_dist + 0.5, 3.6, 11.0)
+
+
+func _handle_touch(index: int, pressed: bool, pos: Vector2) -> void:
+	if pressed:
+		var b := _hit_button(pos)
+		if b != null:
+			touch_roles[index] = "btn"
+			_press_button(b, true)
+			touch_roles["btn_" + str(index)] = b
+			return
+		# joystick area: bottom-left 45% x, bottom 62% y
+		var vs := _viewport_size()
+		if pos.x < vs.x * 0.45 and pos.y > vs.y * 0.42:
+			touch_roles[index] = "joy"
+			joy_touch = index
+			joy_center = joystick.get_global_rect().get_center()
+			joystick.active = true
+			_update_joy(pos)
+			return
+		# Diablo-style fixed camera: touches outside buttons/joystick do nothing
+	else:
+		var role: String = touch_roles.get(index, "")
+		if role == "btn":
+			var b: ActionButton = touch_roles.get("btn_" + str(index))
+			if b != null:
+				b.pressed = false
+			touch_roles.erase("btn_" + str(index))
+		elif role == "joy":
+			joy_touch = -1
+			joystick.active = false
+			joystick.vec = Vector2.ZERO
+			joystick.knob = Vector2.ZERO
+			joystick.queue_redraw()
+		elif role == "look":
+			if look_touch == index:
+				look_touch = -1
+		touch_roles.erase(index)
+
+
+func _handle_drag(index: int, pos: Vector2, rel: Vector2) -> void:
+	var role: String = touch_roles.get(index, "")
+	if role == "joy":
+		_update_joy(pos)
+
+
+func _update_joy(pos: Vector2) -> void:
+	var r := minf(joystick.size.x, joystick.size.y) * 0.5 - 6.0
+	var d := (pos - joy_center) / r
+	joystick.knob = d.limit_length(1.0)
+	# screen Y is down, but movement Y is forward, so flip it (Diablo-style)
+	joystick.vec = Vector2(joystick.knob.x, -joystick.knob.y)
+	joystick.queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k: int = event.keycode
+		if modal_kind != "":
+			if k == KEY_ESCAPE:
+				close_modal()
+			return
+		if pause_menu.visible:
+			if k == KEY_ESCAPE:
+				hide_pause()
+			return
+		if title_shown:
+			return
+		var p: Player = player
+		if p == null or not p.alive:
+			if k == KEY_ESCAPE and death_panel.visible:
+				Game.main.respawn_player()
+			return
+		match k:
+			KEY_J, KEY_ENTER:
+				p.press_attack()
+			KEY_SPACE:
+				p.press_jump()
+			KEY_C, KEY_CTRL:
+				p.press_roll()
+			KEY_Q:
+				p.press_bolt()
+			KEY_R:
+				p.press_nova()
+			KEY_E:
+				Game.main.interact_pressed()
+			KEY_F, KEY_1:
+				p.press_heal()
+			KEY_ESCAPE, KEY_P:
+				show_pause()
+			KEY_TAB, KEY_M:
+				open_map()
+			KEY_K:
+				open_quests()
+		get_viewport().set_input_as_handled()

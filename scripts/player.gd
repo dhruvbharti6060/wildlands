@@ -660,7 +660,7 @@ func _override(base: Dictionary, over: Dictionary, w: float) -> Dictionary:
 	return out
 
 
-func _attack_pose(base: Dictionary, k2: float) -> Dictionary:
+func _attack_pose(base: Dictionary, over: Dictionary, k2: float) -> Dictionary:
 	var e_w := _smooth(clampf(k2 / 0.3, 0.0, 1.0))
 	var e_s := _smooth(clampf((k2 - 0.3) / 0.25, 0.0, 1.0))
 	var e_r := _smooth(clampf((k2 - 0.65) / 0.35, 0.0, 1.0))
