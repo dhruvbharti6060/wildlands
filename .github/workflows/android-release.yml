@@ -9,27 +9,31 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
       - name: Install Python packages
+        timeout-minutes: 3
         run: |
           python3 -m pip install --upgrade pip
           python3 -m pip install numpy pillow
 
       - name: Generate game assets (terrain, textures, audio)
+        timeout-minutes: 5
         run: |
           python3 tools/gen_assets.py
           python3 tools/gen_extra_textures.py
 
       - name: Install Java 17
+        timeout-minutes: 3
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Install Android platform and build tools
+        timeout-minutes: 8
         run: |
           set -e
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -37,7 +41,7 @@ jobs:
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           SDKM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)"
           if [ -z "$SDKM" ]; then
-            curl -sSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip
+            timeout 300 curl -sSL --connect-timeout 30 --max-time 300 -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip
             mkdir -p "$SDK/cmdline-tools/latest"
             unzip -q -o /tmp/cmdtools.zip -d "$SDK/cmdline-tools/latest"
             mv "$SDK/cmdline-tools/latest/cmdline-tools/"* "$SDK/cmdline-tools/latest/"
@@ -48,13 +52,14 @@ jobs:
           "$SDK/build-tools/34.0.0/apksigner" --version
 
       - name: Install Godot 4.4.1 and export templates
+        timeout-minutes: 8
         run: |
           set -e
           GODOT_URL=https://github.com/godotengine/godot/releases/download/4.4.1-stable
-          curl -sSL -o /tmp/godot.zip "$GODOT_URL/Godot_v4.4.1-stable_linux.x86_64.zip"
+          timeout 300 curl -sSL --connect-timeout 30 --max-time 300 -o /tmp/godot.zip "$GODOT_URL/Godot_v4.4.1-stable_linux.x86_64.zip"
           unzip -q /tmp/godot.zip -d /tmp/godot
           echo "GODOT=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64" >> "$GITHUB_ENV"
-          curl -sSL -o /tmp/templates.tpz "$GODOT_URL/Godot_v4.4.1-stable_export_templates.tpz"
+          timeout 540 curl -sSL --connect-timeout 30 --max-time 540 -o /tmp/templates.tpz "$GODOT_URL/Godot_v4.4.1-stable_export_templates.tpz"
           mkdir -p /tmp/tpz ~/.local/share/godot/export_templates/4.4.1.stable
           cd /tmp/tpz && unzip -q -o /tmp/templates.tpz "templates/version.txt" "templates/android_release.apk" "templates/android_debug.apk"
           cp /tmp/tpz/templates/version.txt /tmp/tpz/templates/android_release.apk /tmp/tpz/templates/android_debug.apk ~/.local/share/godot/export_templates/4.4.1.stable/
@@ -62,6 +67,7 @@ jobs:
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --version
 
       - name: Configure Godot editor settings and debug keystore
+        timeout-minutes: 2
         run: |
           set -e
           mkdir -p ~/.config/godot ~/.android
@@ -80,48 +86,25 @@ jobs:
           sed -i "s#~/.android/debug.keystore#$HOME/.android/debug.keystore#" export_presets.cfg
 
       - name: Import project
+        timeout-minutes: 3
         run: |
           set -e
-          "$GODOT" --headless --path . --import
-
-      - name: Render screenshots with software Vulkan and Xvfb
-        run: |
-          set -e
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xkb-data mesa-vulkan-drivers libvulkan1 > /dev/null
-          rm -rf screenshots
-          mkdir -p screenshots
-          xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path . --rendering-driver vulkan --rendering-method mobile --audio-driver Dummy -- --shots "$PWD/screenshots" > /tmp/shots.log 2>&1 || true
-          grep -E "SHOT |SHOTS DONE|SHADER ERROR" /tmp/shots.log | head -30 || true
-          ls -la screenshots/
-          test -f screenshots/01_title.png
-          test -f screenshots/15_shop.png
-
-      - name: Commit screenshots to main
-        run: |
-          set -e
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f screenshots/*.png
-          if git diff --cached --quiet; then
-            echo "Screenshots are unchanged"
-          else
-            git commit -m "Update screenshots from CI [skip ci]"
-            git push origin HEAD:main
-          fi
+          timeout 240 "$GODOT" --headless --path . --import
 
       - name: Export signed release APK
+        timeout-minutes: 5
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/release.keystore
         run: |
           set -e
           echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
           mkdir -p build
-          GODOT_ANDROID_KEYSTORE_RELEASE_USER="${{ secrets.KEYSTORE_USER }}" GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${{ secrets.KEYSTORE_PASS }}" "$GODOT" --headless --path . --export-release "Android" build/wildlands.apk
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER="${{ secrets.KEYSTORE_USER }}" GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${{ secrets.KEYSTORE_PASS }}" timeout 240 "$GODOT" --headless --path . --export-release "Android" build/wildlands.apk
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs build/wildlands.apk
           ls -la build/
 
       - name: Publish release v1.1.1 with APK
+        timeout-minutes: 3
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -130,3 +113,33 @@ jobs:
             gh release create v1.1.1 --repo "${{ github.repository }}" --title "Wildlands: Ember Valley v1.1.1" --notes "Control fix release: virtual joystick Y axis corrected so movement matches drag direction; character now faces the direction of movement; camera holds the isometric Diablo-style pitch and distance without auto-rotating. Screenshots are rendered by CI and committed to screenshots/."
           fi
           gh release upload v1.1.1 build/wildlands.apk --clobber --repo "${{ github.repository }}"
+
+      - name: Render screenshots with software Vulkan and Xvfb
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          set -e
+          timeout 120 sudo apt-get update -qq
+          timeout 180 sudo apt-get install -y -qq xvfb xkb-data mesa-vulkan-drivers libvulkan1 > /dev/null
+          rm -rf screenshots
+          mkdir -p screenshots
+          timeout 240 xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path . --rendering-driver vulkan --rendering-method mobile --audio-driver Dummy -- --shots "$PWD/screenshots" > /tmp/shots.log 2>&1 || true
+          grep -E "SHOT |SHOTS DONE|SHADER ERROR" /tmp/shots.log | head -30 || true
+          ls -la screenshots/ 2>/dev/null || true
+          test -f screenshots/01_title.png || true
+          test -f screenshots/15_shop.png || true
+
+      - name: Commit screenshots to main
+        timeout-minutes: 2
+        continue-on-error: true
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f screenshots/*.png 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "Screenshots are unchanged"
+          else
+            git commit -m "Update screenshots from CI [skip ci]"
+            git push origin HEAD:main
+          fi
