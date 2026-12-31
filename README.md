@@ -19,6 +19,7 @@ to `screenshots/`.
 | ![Mirror Lake](screenshots/07_mirror_lake.png) | ![Crystal Hollow at sunset](screenshots/08_crystal_hollow_sunset.png) |
 | ![Combat](screenshots/12_combat.png) | ![Camp at night](screenshots/10_camp_night.png) |
 | ![Riven Bridge in rain](screenshots/11_valley_rain.png) | ![World map](screenshots/14_world_map.png) |
+| ![Character close-up](screenshots/16_character.png) | ![Shop](screenshots/15_shop.png) |
 
 ## Features
 
@@ -48,7 +49,7 @@ to `screenshots/`.
 ## Install the APK
 
 1. Open the [Releases page](https://github.com/dhruvbharti6060/wildlands/releases)
-   and download `wildlands.apk` from release `v1.1.0`.
+   and download `wildlands.apk` from release `v1.2.0`.
 2. On the Android phone, allow install from unknown sources for the browser or
    file manager.
 3. Open the APK and install. The package is `com.dhruvbharti.wildlands`,
@@ -101,7 +102,7 @@ export templates, JDK 17, Android SDK (platform 34, build-tools 34.0.0).
 Dev helpers:
 
 - `godot --headless --path . -- --test` runs the in-game self-test and exits.
-- `godot --path . -- --shots <dir>` renders 15 reference screenshots.
+- `godot --path . -- --shots <dir>` renders 16 reference screenshots.
 
 The generated assets and the APK are not committed. Run `gen_assets.py` and
 `gen_extra_textures.py` (or the CI workflow) to create them. The CI workflow
@@ -144,8 +145,9 @@ runs the shot mode with software Vulkan and Xvfb and commits the PNGs to
 - Art is still stylised low-poly, not photoreal. v1.1.0 adds material detail,
   lighting and ground clutter, but meshes (trees, rocks, characters) keep their
   simple shapes. No SSAO or global illumination in the Mobile renderer.
-- Characters and enemies are still jointed primitive rigs, not skinned models
-  with skeletal animation.
+- Characters, enemies and animals are now skinned rigs with skeletal
+  locomotion, but animation is still procedural rather than authored clips;
+  no facial animation beyond head/neck motion.
 - Debris such as pebbles, flowers, grass and foliage can cost frame time on
   weak phones. Lower the quality setting if the frame rate drops.
 - Climbing works only at the watchtower vines.
