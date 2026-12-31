@@ -121,12 +121,12 @@ jobs:
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs build/wildlands.apk
           ls -la build/
 
-      - name: Publish release v1.1.0 with APK
+      - name: Publish release v1.1.1 with APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          if ! gh release view v1.1.0 --repo "${{ github.repository }}" > /dev/null 2>&1; then
-            gh release create v1.1.0 --repo "${{ github.repository }}" --title "Wildlands: Ember Valley v1.1.0" --notes "Visual quality pass: micro-detail normal and roughness maps on all solid surfaces, terrain strata and rain puddles, wildflowers and pebbles, soft contact shadows, richer sky colour grading, sky-reflecting water, softer sun shadows and debanding. Screenshots are rendered by CI and committed to screenshots/. See README.md and docs/QA.md for what is still not realistic and the frame rate risk."
+          if ! gh release view v1.1.1 --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            gh release create v1.1.1 --repo "${{ github.repository }}" --title "Wildlands: Ember Valley v1.1.1" --notes "Control fix release: virtual joystick Y axis corrected so movement matches drag direction; character now faces the direction of movement; camera holds the isometric Diablo-style pitch and distance without auto-rotating. Screenshots are rendered by CI and committed to screenshots/."
           fi
-          gh release upload v1.1.0 build/wildlands.apk --clobber --repo "${{ github.repository }}"
+          gh release upload v1.1.1 build/wildlands.apk --clobber --repo "${{ github.repository }}"
