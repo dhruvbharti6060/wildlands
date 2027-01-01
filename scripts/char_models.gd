@@ -2,7 +2,7 @@ class_name CharModels
 extends RefCounted
 ## Model definitions for the rigid characters: explorer (player), wraith,
 ## stone sentinel / boss, and four quadrupeds (wolf, gloomling, deer, rabbit).
-## Every model is built from tubes, ellipsoids and boxes with skin weights.
+## Every model is built from rigid tubes, ellipsoids and boxes (no skinning).
 
 # ----------------------------------------------------------------- configs
 static func player_cfg() -> Dictionary:
@@ -139,12 +139,12 @@ static func build_humanoid(cfg: Dictionary) -> CharRig:
 	rig.root_bone = "hips"
 	var sk := CharRig.SkinBuilder.new(rig)
 	var b: Dictionary = rig.bone
-	var hips: int = b["hips"]
-	var spine: int = b["spine"]
-	var chest: int = b["chest"]
-	var neck: int = b["neck"]
-	var head: int = b["head"]
-	var cape_i: int = b["cape"]
+	var hips: Node3D = b["hips"]
+	var spine: Node3D = b["spine"]
+	var chest: Node3D = b["chest"]
+	var neck: Node3D = b["neck"]
+	var head: Node3D = b["head"]
+	var cape_i: Node3D = b["cape"]
 	var robe: bool = cfg.get("robe", false)
 	var stone: bool = cfg.get("stone", false)
 	var hood: bool = cfg.get("hood", false)
@@ -213,9 +213,9 @@ static func build_humanoid(cfg: Dictionary) -> CharRig:
 		var ua_n := "upperarm_l" if sx > 0 else "upperarm_r"
 		var fa_n := "forearm_l" if sx > 0 else "forearm_r"
 		var hd_n := "hand_l" if sx > 0 else "hand_r"
-		var ua_i: int = b[ua_n]
-		var fa_i: int = b[fa_n]
-		var hd_i: int = b[hd_n]
+		var ua_i: Node3D = b[ua_n]
+		var fa_i: Node3D = b[fa_n]
+		var hd_i: Node3D = b[hd_n]
 		var x0: float = sx * ax
 		sk.tube("cloth", Vector3(x0 * 0.86, 1.44, 0), Vector3(x0 + sx * 0.012, 1.14, 0), 0.074 * bulk, 0.060 * bulk, ua_i, fa_i, 0.35, 10)
 		sk.tube("leather", Vector3(x0 + sx * 0.015, 1.135, 0), Vector3(x0 + sx * 0.020, 0.87, 0), 0.058 * bulk, 0.044 * bulk, fa_i, hd_i, 0.25, 10)
@@ -231,9 +231,9 @@ static func build_humanoid(cfg: Dictionary) -> CharRig:
 			var th_n := "thigh_l" if sx > 0 else "thigh_r"
 			var sh_n := "shin_l" if sx > 0 else "shin_r"
 			var ft_n := "foot_l" if sx > 0 else "foot_r"
-			var th_i: int = b[th_n]
-			var sh_i: int = b[sh_n]
-			var ft_i: int = b[ft_n]
+			var th_i: Node3D = b[th_n]
+			var sh_i: Node3D = b[sh_n]
+			var ft_i: Node3D = b[ft_n]
 			var x1: float = sx * lx
 			var x2: float = sx * (lx + 0.006)
 			sk.tube("cloth", Vector3(x1, 0.91, 0), Vector3(x2, 0.51, 0), 0.100 * bulk, 0.076 * bulk, th_i, sh_i, 0.35, 12)
@@ -310,11 +310,11 @@ static func build_quadruped(cfg: Dictionary) -> CharRig:
 	CharRig._add_bones(rig, defs)
 	rig.root_bone = "body"
 	var b: Dictionary = rig.bone
-	var body: int = b["body"]
-	var neck_i: int = b["neck"]
-	var head_i: int = b["head"]
-	var t1: int = b["tail1"]
-	var t2: int = b["tail2"]
+	var body: Node3D = b["body"]
+	var neck_i: Node3D = b["neck"]
+	var head_i: Node3D = b["head"]
+	var t1: Node3D = b["tail1"]
+	var t2: Node3D = b["tail2"]
 	var sk := CharRig.SkinBuilder.new(rig)
 
 	# ---- torso
@@ -334,7 +334,12 @@ static func build_quadruped(cfg: Dictionary) -> CharRig:
 	var s1 := head + Vector3(0, -0.05, -hr * 0.5 - sn)
 	sk.tube("fur", s0, s1, sr * 0.95, sr * 0.62, head_i, head_i, 0.0, 10)
 	sk.ball("belly", head + Vector3(0, -0.035, -hr * 0.5 - sn * 0.55), Vector3(sr * 0.86, sr * 0.62, sn * 0.42), head_i, 10, 5)
-	sk.ball("dark", s1 + Vector3(0, -0.03, -0.06), Vector3(sr * 0.55, sr * 0.75, sn * 0.4), head_i, 8, 5)
+	sk.ball("dark", s1 + Vector3(0, 0.02, 0.01), Vector3(sr * 0.5, sr * 0.42, sr * 0.36), head_i, 8, 5)
+	var er: float = cfg.get("eye_r", hr * 0.16)
+	for sx in [1.0, -1.0]:
+		var ep := head + Vector3(sx * hr * 0.48, hr * 0.20, -hr * 0.78)
+		if cfg.has("glow"):
+			sk.ball("glow", ep, Vector3(er, er, er * 0.7), head_i, 8, 5)
 		else:
 			sk.ball("eye", ep, Vector3(er, er, er * 0.7), head_i, 8, 5)
 		# ears
@@ -374,8 +379,8 @@ static func build_quadruped(cfg: Dictionary) -> CharRig:
 		for front in [true, false]:
 			var pz: float = fz if front else hz
 			var x: float = sx * leg_x * (1.0 if front else 1.08)
-			var up: int = b[("upper_f_" if front else "upper_h_") + s]
-			var lo: int = b[("lower_f_" if front else "lower_h_") + s]
+			var up: Node3D = b[("upper_f_" if front else "upper_h_") + s]
+			var lo: Node3D = b[("lower_f_" if front else "lower_h_") + s]
 			var bend: float = 0.0 if front else bend_h
 			var top_r := leg_r * (1.45 if front else 1.95)
 			var bot_r := leg_r * (1.10 if front else 1.05)
