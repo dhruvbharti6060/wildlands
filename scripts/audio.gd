@@ -122,6 +122,15 @@ func set_ambience(kind: String, level: float, fade := 1.5) -> void:
 		tw.tween_callback(p.stop)
 
 
+func _exit_tree() -> void:
+	stop_all_music()
+	for p in amb.values():
+		if is_instance_valid(p):
+			p.stop()
+	for p in pool:
+		if is_instance_valid(p):
+			p.stop()
+
 func stop_all_music() -> void:
 	music.stop()
 	music_b.stop()
