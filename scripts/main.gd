@@ -722,4 +722,8 @@ func _run_self_test() -> void:
 	player.refresh_stats(true)
 	print("TEST OK")
 	print("TEST DONE step=", Game.main_step)
+	audio.stop_all()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	OS.delay_msec(100)
 	get_tree().quit()
