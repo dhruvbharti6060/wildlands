@@ -123,7 +123,7 @@ func _setup_content() -> void:
 		{"id": "riven_chest", "pos": Vector2(12.0, 54.0), "coins": 35, "star": 2, "essence": 1, "sigil": false, "name": "River Chest"},
 		{"id": "ruins_chest1", "pos": Vector2(-98.0, 68.0), "coins": 40, "star": 2, "essence": 2, "sigil": false, "name": "Ruined Chest"},
 		{"id": "ruins_chest2", "pos": Vector2(-126.0, 100.0), "coins": 45, "star": 3, "essence": 2, "sigil": false, "name": "Warden's Chest"},
-		{"id": "watchtower_top", "pos": Vector2(-72.0, -28.0), "coins": 35, "star": 3, "essence": 2, "sigil": true, "name": "Watchtower Cache"},
+		{"id": "watchtower_top", "pos": Vector2(-72.0, -28.0), "coins": 50, "star": 3, "essence": 2, "sigil": true, "name": "Watchtower Cache"},
 		{"id": "frost_chest", "pos": Vector2(-158.0, -132.0), "coins": 60, "star": 4, "essence": 2, "sigil": true, "name": "Frostbound Chest"},
 		{"id": "hollow_chest", "pos": Vector2(158.0, 38.0), "coins": 60, "star": 4, "essence": 2, "sigil": true, "name": "Crystal Chest"},
 		{"id": "shrine_chest", "pos": Vector2(56.0, 100.0), "coins": 70, "star": 4, "essence": 3, "sigil": false, "name": "Sunken Chest"},
@@ -214,7 +214,7 @@ func add_essence(n: int) -> void:
 	changed.emit()
 
 
-func upgrade_cost(id: String, value) -> Dictionary:
+func upgrade_cost(id: String, level: int) -> Dictionary:
 	var u: Dictionary = UPGRADES[id]
 	return {
 		"coins": int(u["coins"]) + int(u["step"]) * level,
