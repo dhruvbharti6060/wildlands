@@ -108,10 +108,15 @@ func toast(text: String, kind := "info") -> void:
 	toast_box.add_child(p)
 	while toast_box.get_child_count() > 4:
 		var old := toast_box.get_child(0)
+		if old.has_meta("toast_tween"):
+			var ot = old.get_meta("toast_tween")
+			if ot != null and (ot is Tween) and ot.is_valid():
+				ot.kill()
 		toast_box.remove_child(old)
 		old.queue_free()
 	p.modulate.a = 0.0
 	var tw := create_tween()
+	p.set_meta("toast_tween", tw)
 	tw.tween_property(p, "modulate:a", 1.0, 0.18)
 	tw.tween_interval(3.2)
 	tw.tween_property(p, "modulate:a", 0.0, 0.6)
@@ -297,7 +302,7 @@ func _update_tracker() -> void:
 		if is_lit and id == target_key:
 			continue
 		var dd := bp - here
-		compass_markers.append({"bearing": atan2(dd.x, -dd.y), "color": Color(1.0, 0.62, 0.45) if is_lit else Color(0.62, 0.45, 0.9), "pulse": false})
+		compass_markers.append({"bearing": atan2(dd.x, -dd.y), "color": Color(1.0, 0.62, 0.25) if is_lit else Color(0.62, 0.45, 0.9), "pulse": false})
 	var cp := Game.poi_pos("camp") - here
 	compass_markers.append({"bearing": atan2(cp.x, -cp.y), "color": Color(0.45, 0.85, 1.0), "pulse": false})
 
