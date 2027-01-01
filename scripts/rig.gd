@@ -79,7 +79,12 @@ class SkinBuilder:
 			for j in sides:
 				var ang := TAU * float(j) / sides
 				var d := e1 * (cos(ang) * squeeze) + e2 * sin(ang)
-				ring.append({"p": c + d * r, "n": d.normalized(), "uv": Vector2(float(j) / sides, float(t)), "w": w})
+				var dn := d
+				if dn.length() < 1e-9:
+					dn = Vector3.UP
+				else:
+					dn = dn.normalized()
+				ring.append({"p": c + d * r, "n": dn, "uv": Vector2(float(j) / sides, float(t)), "w": w})
 			rings.append(ring)
 		for ti in rings.size() - 1:
 			var r0: Array = rings[ti]
@@ -155,10 +160,16 @@ class SkinBuilder:
 			tri(s, va, vc, vd)
 
 	func commit(rig: CharRig, matmap: Dictionary) -> void:
+		if rig == null or rig.skel == null:
+			push_error("CharRig.SkinBuilder.commit: rig or skeleton is null")
+			return
 		for key in st.keys():
 			var s: SurfaceTool = st[key]
 			var mesh: ArrayMesh = s.commit()
 			if mesh == null or mesh.get_surface_count() == 0:
+				continue
+			if not matmap.has(key):
+				push_error("CharRig.SkinBuilder.commit: missing material for surface %s" % str(key))
 				continue
 			var mi := MeshInstance3D.new()
 			mi.name = "Mesh_" + str(key)
@@ -297,7 +308,7 @@ func _h_run(t: float) -> Dictionary:
 		"upperarm_r": Vector3(s * 0.70 + 0.10, 0, -0.13),
 		"forearm_l": Vector3(0.95 + 0.25 * maxf(0.0, -s), 0, 0),
 		"forearm_r": Vector3(0.95 + 0.25 * maxf(0.0, s), 0, 0),
-		"hand_l": Vector3(0.10, 0, 0), "hand_r": Vector3(0.10, 0, 0),
+		"hand_l": Vector3(0.05, 0, 0), "hand_r": Vector3(0.05, 0, 0),
 		"spine": Vector3(0.18, s * 0.10, 0),
 		"chest": Vector3(0.06, -s * 0.16, 0),
 		"head": Vector3(-0.12, 0, 0),
