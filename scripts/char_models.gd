@@ -1,6 +1,6 @@
 class_name CharModels
 extends RefCounted
-## Model definitions for the skinned characters: explorer (player), wraith,
+## Model definitions for the rigid characters: explorer (player), wraith,
 ## stone sentinel / boss, and four quadrupeds (wolf, gloomling, deer, rabbit).
 ## Every model is built from tubes, ellipsoids and boxes with skin weights.
 
@@ -137,7 +137,7 @@ static func build_humanoid(cfg: Dictionary) -> CharRig:
 	]
 	CharRig._add_bones(rig, defs)
 	rig.root_bone = "hips"
-	var sk := CharRig.SkinBuilder.new()
+	var sk := CharRig.SkinBuilder.new(rig)
 	var b: Dictionary = rig.bone
 	var hips: int = b["hips"]
 	var spine: int = b["spine"]
@@ -315,7 +315,7 @@ static func build_quadruped(cfg: Dictionary) -> CharRig:
 	var head_i: int = b["head"]
 	var t1: int = b["tail1"]
 	var t2: int = b["tail2"]
-	var sk := CharRig.SkinBuilder.new()
+	var sk := CharRig.SkinBuilder.new(rig)
 
 	# ---- torso
 	sk.tube("fur", Vector3(0, by + 0.02, bh), Vector3(0, by, -bh), br * 0.80, br, body, body, 0.0, 14, 0.92)
@@ -334,12 +334,7 @@ static func build_quadruped(cfg: Dictionary) -> CharRig:
 	var s1 := head + Vector3(0, -0.05, -hr * 0.5 - sn)
 	sk.tube("fur", s0, s1, sr * 0.95, sr * 0.62, head_i, head_i, 0.0, 10)
 	sk.ball("belly", head + Vector3(0, -0.035, -hr * 0.5 - sn * 0.55), Vector3(sr * 0.86, sr * 0.62, sn * 0.42), head_i, 10, 5)
-	sk.ball("dark", s1 + Vector3(0, 0.02, 0.01), Vector3(sr * 0.5, sr * 0.42, sr * 0.36), head_i, 8, 5)
-	var er: float = cfg.get("eye_r", hr * 0.16)
-	for sx in [1.0, -1.0]:
-		var ep := head + Vector3(sx * hr * 0.48, hr * 0.20, -hr * 0.78)
-		if cfg.has("glow"):
-			sk.ball("glow", ep, Vector3(er, er, er * 0.7), head_i, 8, 5)
+	sk.ball("dark", s1 + Vector3(0, -0.03, -0.06), Vector3(sr * 0.55, sr * 0.75, sn * 0.4), head_i, 8, 5)
 		else:
 			sk.ball("eye", ep, Vector3(er, er, er * 0.7), head_i, 8, 5)
 		# ears
