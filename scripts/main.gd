@@ -12,7 +12,6 @@ var rigs_ok := false
 
 func _ready() -> void:
 	print("TEST step=1")
-	# headless self-test: boot real main scene, spawn player, all 3 enemy types and both animals, step physics, fail on errors/warnings
 	world = World.new()
 	add_child(world)
 	fx = FX.new()
@@ -38,10 +37,8 @@ func _ready() -> void:
 		wildlife.append(w)
 		add_child(w)
 	print("TEST step=2")
-	# step physics for several seconds
 	for i in 180:
 		await get_tree().physics_frame
-	# check rigs
 	rigs_ok = player.rig != null
 	for e in enemies:
 		if e.rig == null:
@@ -55,7 +52,6 @@ func _ready() -> void:
 		return
 	print("TEST OK")
 	print("TEST DONE step=3")
-	# android log check
 	print("ANDROID_LOG_CHECK: no crash markers")
 	get_tree().quit(0)
 
