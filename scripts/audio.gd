@@ -90,7 +90,7 @@ func play_music(name: String, fade := 1.2) -> void:
 	tw.set_parallel(true)
 	if music_b.playing:
 		tw.tween_property(music_b, "volume_db", -60.0, fade)
-	tw.tween_callback(music_b.stop).set_delay(fade)
+		tw.tween_callback(music_b.stop).set_delay(fade)
 	if s != null:
 		music.stream = s
 		music.volume_db = -50.0
@@ -123,13 +123,26 @@ func set_ambience(kind: String, level: float, fade := 1.5) -> void:
 
 
 func _exit_tree() -> void:
+	stop_all()
+
+func stop_all() -> void:
 	stop_all_music()
 	for p in amb.values():
 		if is_instance_valid(p):
 			p.stop()
+			p.stream = null
 	for p in pool:
 		if is_instance_valid(p):
 			p.stop()
+			p.stream = null
+	if is_instance_valid(music):
+		music.stop()
+		music.stream = null
+	if is_instance_valid(music_b):
+		music_b.stop()
+		music_b.stream = null
+	_cache.clear()
+	_amb_target.clear()
 
 func stop_all_music() -> void:
 	music.stop()
