@@ -1,16 +1,364 @@
-ZXh0ZW5kcyAicmVzOi8vc2NyaXB0cy91aV9jb3JlLmdkIgpmdW5jIF9idWlsZF9tb2RhbCgpIC0+IHZvaWQ6Cgltb2RhbCA9IENvbnRyb2wubmV3KCkKCW1vZGFsLnNldF9hbmNob3JzX2FuZF9vZmZzZXRzX3ByZXNldChDb250cm9sLlBSRVNFVF9GVUxMX1JFQ1QpCglyb290LmFkZF9jaGlsZChtb2RhbCkKCW1vZGFsX2JnID0gQ29sb3JSZWN0Lm5ldygpCgltb2RhbF9iZy5zZXRfYW5jaG9yc19hbmRfb2Zmc2V0c19wcmVzZXQoQ29udHJvbC5QUkVTRVRfRlVMTF9SRUNUKQoJbW9kYWxfYmcuY29sb3IgPSBDb2xvcigwLjAxLCAwLjAyLCAwLjA0LCAwLjY2KQoJbW9kYWxfYmcuZ3VpX2lucHV0LmNvbm5lY3QoZnVuYyhldik6CgkJaWYgZXYgaXMgSW5wdXRFdmVudE1vdXNlQnV0dG9uIGFuZCBldi5wcmVzc2VkIGFuZCBldi5idXR0b25faW5kZXggPT0gTU9VU0VfQlVUVE9OX0xFRlQ6CgkJCXBhc3MpCgltb2RhbC5hZGRfY2hpbGQobW9kYWxfYmcpCgltb2RhbF9wYW5lbCA9IF9wYW5lbChDb2xvcigwLjAzNSwgMC4wNSwgMC4wNzUsIDAuOTYpLCBDb2xvcigxLjAsIDAuOCwgMC41LCAwLjM1KSwgMjApCgltb2RhbF9wYW5lbC5hbmNob3JfbGVmdCA9IDAuNQoJbW9kYWxfcGFuZWwuYW5jaG9yX3RvcCA9IDAuNQoJbW9kYWxfcGFuZWwuYW5jaG9yX3JpZ2h0ID0gMC41Cgltb2RhbF9wYW5lbC5hbmNob3JfYm90dG9tID0gMC41Cgltb2RhbC5hZGRfY2hpbGQobW9kYWxfcGFuZWwpCgltb2RhbC52aXNpYmxlID0gZmFsc2UKCgpm
-dW5jIF9vcGVuX21vZGFsKGtpbmQ6IFN0cmluZywgdzogZmxvYXQsIGg6IGZsb2F0KSAtPiB2b2lkOgoJbW9kYWxfa2luZCA9IGtpbmQKCW1vZGFsLnZpc2libGUgPSB0cnVlCgltb2RhbF9wYW5lbC5vZmZzZXRfbGVmdCA9IC13ICogMC41Cgltb2RhbF9wYW5lbC5vZmZzZXRfcmlnaHQgPSB3ICogMC41Cgltb2RhbF9wYW5lbC5vZmZzZXRfdG9wID0gLWggKiAwLjUKCW1vZGFsX3BhbmVsLm9mZnNldF9ib3R0b20gPSBoICogMC41Cglmb3IgYyBpbiBtb2RhbF9wYW5lbC5nZXRfY2hpbGRyZW4oKToKCQljLnF1ZXVlX2ZyZWUoKQoJbW9kYWxfYm94ID0gVkJveENvbnRhaW5lci5uZXcoKQoJbW9kYWxfYm94LmFkZF90aGVtZV9jb25zdGFudF9vdmVycmlkZSgic2VwYXJhdGlvbiIsIDEwKQoJbW9kYWxfcGFuZWwuYWRkX2NoaWxkKG1vZGFsX2JveCkKCWdldF90cmVlKCkucGF1c2VkID0gdHJ1ZQoJaWYgcGxheWVyICE9IG51bGw6CgkJcGxheWVyLnNldF9tb3ZlKFZlY3RvcjIuWkVSTykKCgpmdW5jIGNsb3NlX21vZGFsKCkgLT4gdm9pZDoKCWlmIG1vZGFsX2tpbmQgPT0gIiI6CgkJcmV0dXJuCgltb2RhbF9raW5kID0gIiIKCW1vZGFsLnZpc2libGUgPSBmYWxzZQoJZ2V0X3RyZWUoKS5wYXVzZWQgPSBmYWxzZQoJc2V0dGluZ3Nfd2lkZ2V0cy5jbGVhcigpCgoKZnVuYyBfbW9kYWxfaGVhZGVyKHRpdGxlOiBTdHJpbmcsIHN1YiA6PSAiIikgLT4gdm9pZDoKCXZhciBoYiA6PSBIQm94Q29udGFpbmVyLm5ldygpCgloYi5hZGRf
-dGhlbWVfY29uc3RhbnRfb3ZlcnJpZGUoInNlcGFyYXRpb24iLCAxMikKCW1vZGFsX2JveC5hZGRfY2hpbGQoaGIpCgl2YXIgdCA6PSBfbGFiZWwodGl0bGUsIDMyLCBDb2xvcigxLjAsIDAuOSwgMC42OCkpCgl0LnNpemVfZmxhZ3NfaG9yaXpvbnRhbCA9IENvbnRyb2wuU0laRV9FWFBBTkRfRklMTAoJaGIuYWRkX2NoaWxkKHQpCglpZiBzdWIgIT0gIiI6CgkJdmFyIHMgOj0gX2xhYmVsKHN1YiwgMTcsIENvbG9yKDAuODYsIDAuODQsIDAuNzgpKQoJCWhiLmFkZF9jaGlsZChzKQoJaGIuYWRkX2NoaWxkKF9idXR0b24oIkNsb3NlIiwgZnVuYygpOiBjbG9zZV9tb2RhbCgpLCAxOCwgVmVjdG9yMigxMTAsIDQ0KSkpCgoKZnVuYyBfc2Nyb2xsX2JvZHkobWluX2ggOj0gMzAwLjApIC0+IFZCb3hDb250YWluZXI6Cgl2YXIgc2MgOj0gU2Nyb2xsQ29udGFpbmVyLm5ldygpCglzYy5jdXN0b21fbWluaW11bV9zaXplID0gVmVjdG9yMigwLCBtaW5faCkKCXNjLmhvcml6b250YWxfc2Nyb2xsX21vZGUgPSBTY3JvbGxDb250YWluZXIuU0NST0xMX01PREVfRElTQUJMRUQKCXNjLnNpemVfZmxhZ3NfdmVydGljYWwgPSBDb250cm9sLlNJWkVfRVhQQU5EX0ZJTEwKCW1vZGFsX2JveC5hZGRfY2hpbGQoc2MpCgl2YXIgdiA6PSBWQm94Q29udGFpbmVyLm5ldygpCgl2LmFkZF90aGVtZV9jb25zdGFudF9vdmVycmlkZSgic2VwYXJhdGlvbiIsIDgpCgl2LnNpemVfZmxhZ3NfaG9yaXpvbnRhbCA9IENvbnRyb2wuU0laRV9FWFBBTkRfRklM
-TAoJc2MuYWRkX2NoaWxkKHYpCglyZXR1cm4gdgoKCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0gZGlhbG9ndWUKZnVuYyBzaG93X2RpYWxvZ3VlKHNwZWFrZXI6IFN0cmluZywgdGV4dDogU3RyaW5nLCBvbl9jbG9zZTogQ2FsbGFibGUgPSBDYWxsYWJsZSgpLCBleHRyYV9sYWJlbCA6PSAiIiwgZXh0cmFfYWN0aW9uOiBDYWxsYWJsZSA9IENhbGxhYmxlKCkpIC0+IHZvaWQ6CglpZiB0aXRsZV9zaG93bjoKCQkjIG9wZW5lZCBmcm9tIHRpdGxlIChzZXR0aW5ncyAvIGNyZWRpdHMpCgkJX29wZW5fbG9yZV9tb2RhbChzcGVha2VyLCB0ZXh0KQoJCXJldHVybgoJX29wZW5fbW9kYWwoImRpYWxvZ3VlIiwgODYwLCAzODApCgl2YXIgc3AgOj0gX2xhYmVsKHNwZWFrZXIsIDI4LCBDb2xvcigxLjAsIDAuNzgsIDAuNDIpKQoJbW9kYWxfYm94LmFkZF9jaGlsZChzcCkKCXZhciBib2R5IDo9IF9sYWJlbCh0ZXh0LCAyMiwgQ29sb3IoMC45NSwgMC45MywgMC44OCkpCglib2R5LmF1dG93cmFwX21vZGUgPSBUZXh0U2VydmVyLkFVVE9XUkFQX1dPUkRfU01BUlQKCWJvZHkuY3VzdG9tX21pbmltdW1fc2l6ZSA9IFZlY3RvcjIoODAwLCAxMTApCglib2R5LnNpemVfZmxhZ3NfdmVydGljYWwgPSBDb250cm9sLlNJWkVfRVhQQU5EX0ZJTEwKCW1vZGFsX2JveC5hZGRfY2hpbGQoYm9keSkKCXZhciByb3cgOj0gSEJveENvbnRhaW5lci5uZXcoKQoJcm93LmFsaWdubWVudCA9IEJveENvbnRhaW5lci5BTElHTk1FTlRfRU5ECglyb3cuYWRkX3RoZW1lX2NvbnN0YW50X292ZXJyaWRlKCJzZXBhcmF0aW9uIiwgMTIpCgltb2RhbF9ib3guYWRkX2NoaWxkKHJvdykKCWlmIGV4dHJhX2xhYmVsICE9ICIiOgoJCXJvdy5hZGRfY2hpbGQoX2J1dHRvbihleHRyYV9sYWJlbCwgZnVuYygpOgoJCQljbG9zZV9tb2RhbCgpCgkJCWlmIGV4dHJhX2FjdGlvbi5pc192YWxpZCgpOgoJCQkJZXh0cmFfYWN0aW9uLmNhbGwoKSwgMjIsIFZlY3RvcjIoMjQwLCA1NCksIHRydWUpKQoJcm93LmFkZF9jaGlsZChfYnV0dG9uKCJDb250aW51ZSIsIGZ1bmMoKToKCQljbG9zZV9tb2RhbCgpCgkJaWYgb25fY2xvc2UuaXNfdmFsaWQoKToKCQkJb25fY2xvc2UuY2FsbCgpLCAyMiwgVmVjdG9yMigyMDAsIDU0KSwgdHJ1ZSkpCgoKZnVuYyBzaG93X2xvcmUodGl0bGU6IFN0cmluZywgdGV4dDogU3RyaW5nKSAtPiB2b2lkOgoJaWYgdGl0bGVfc2hvd246CgkJX29wZW5fbG9yZV9tb2RhbCh0aXRsZSwgdGV4dCkKCQlyZXR1cm4KCV9vcGVuX21vZGFsKCJkaWFsb2d1ZSIsIDgyMCwgMzYwKQoJbW9kYWxfYm94LmFkZF9jaGlsZChfbGFiZWwodGl0bGUsIDI4LCBDb2xvcigxLjAsIDAuNzgsIDAuNDIpKSkKCXZhciBib2R5IDo9IF9sYWJlbCh0ZXh0LCAyMSwgQ29sb3IoMC45NSwgMC45MywgMC44OCkpCglib2R5LmF1dG93cmFwX21vZGUgPSBUZXh0U2VydmVyLkFVVE9XUkFQX1dPUkRfU01BUlQKCWJvZHkuY3VzdG9tX21pbmltdW1fc2l6ZSA9IFZlY3RvcjIoNzYwLCAxMjApCgltb2RhbF9ib3guYWRkX2NoaWxkKGJvZHkpCgl2YXIgcm93IDo9IEhCb3hDb250YWluZXIubmV3KCkKCXJvdy5hbGlnbm1lbnQgPSBCb3hDb250YWluZXIuQUxJR05NRU5UX0VORAoJbW9kYWxfYm94LmFkZF9jaGlsZChyb3cpCglyb3cuYWRkX2NoaWxkKF9idXR0b24oIkNsb3NlIiwgZnVuYygpOiBjbG9zZV9tb2RhbCgpLCAyMiwgVmVjdG9yMigxODAsIDUyKSwgdHJ1ZSkpCgoKZnVuYyBfb3Blbl9sb3JlX21vZGFsKHRpdGxlOiBTdHJpbmcsIHRleHQ6IFN0cmluZykgLT4gdm9pZDoKCXRpdGxlX3NjcmVlbi52aXNpYmxlID0gZmFsc2UKCV9vcGVuX21vZGFsKCJ0aXRsZV9sb3JlIiwgODIwLCAzODApCgltb2RhbF9ib3guYWRkX2NoaWxkKF9sYWJlbCh0aXRsZSwgMjgsIENvbG9yKDEuMCwgMC43OCwgMC40MikpKQoJdmFyIGJvZHkgOj0gX2xhYmVsKHRleHQsIDIxLCBDb2xvcigwLjk1LCAwLjkzLCAwLjg4KSkKCWJvZHkuYXV0b3dyYXBfbW9kZSA9IFRleHRTZXJ2ZXIuQVVUT1dSQVBfV09SRF9TTUFSVAoJYm9keS5jdXN0b21fbWluaW11bV9zaXplID0gVmVjdG9yMig3NjAsIDE1MCkKCW1vZGFsX2JveC5hZGRfY2hpbGQoYm9keSkKCXZhciByb3cgOj0gSEJveENvbnRhaW5lci5uZXcoKQoJcm93LmFsaWdubWVudCA9IEJveENvbnRhaW5lci5BTElHTk1FTlRfRU5ECgltb2RhbF9ib3guYWRkX2NoaWxkKHJvdykKCXJvdy5hZGRfY2hpbGQoX2J1dHRvbigiQmFjayIsIGZ1
-bmMoKToKCQljbG9zZV9tb2RhbCgpCgkJaWYgdGl0bGVfc2hvd246CgkJCXRpdGxlX3NjcmVlbi52aXNpYmxlID0gdHJ1ZSwgMjIsIFZlY3RvcjIoMTgwLCA1MiksIHRydWUpKQoKCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIHNob3AKZnVuYyBvcGVuX3Nob3AoKSAtPiB2b2lkOgoJX29wZW5fbW9kYWwoInNob3AiLCA5MDAsIDY0MCkKCV9tb2RhbF9oZWFkZXIoIkJyYW5uJ3MgVHJhZGUgUG9zdCIsICJDb2lucyAlZCDCtyBTdGFyc3RvbmUgJWQgwrcgRXNzZW5jZSAlZCIgJSBbR2FtZS5jb2lucywgR2FtZS5zdGFyc3RvbmUsIEdhbWUuZXNzZW5jZV0pCgl2YXIgYm9keSA6PSBfc2Nyb2xsX2JvZHkoMzgwKQoJZm9yIGlkIGluIEdhbWUuVVBHUkFERV9PUkRFUjoKCQl2YXIgdTogRGljdGlvbmFyeSA9IEdhbWUuVVBHUkFERVNbaWRdCgkJdmFyIGx2OiBpbnQgPSBHYW1lLnVwZ3JhZGVzW2lkXQoJCXZhciByb3cgOj0gSEJveENvbnRhaW5lci5uZXcoKQoJCXJvdy5hZGRfdGhlbWVfY29uc3RhbnRfb3ZlcnJpZGUoInNlcGFyYXRpb24iLCAxNCkKCQlib2R5LmFkZF9jaGlsZChyb3cpCgkJdmFyIGluZm8gOj0gVkJveENvbnRhaW5lci5uZXcoKQoJCWluZm8uc2l6ZV9mbGFnc19ob3Jpem9udGFsID0gQ29udHJvbC5TSVpFX0VYUEFORF9GSUxMCgkJaW5mby5hZGRfdGhlbWVfY29uc3RhbnRfb3ZlcnJpZGUoInNlcGFyYXRpb24iLCAwKQoJCXJvdy5h
-ZGRfY2hpbGQoaW5mbykKCQlpbmZvLmFkZF9jaGlsZChfbGFiZWwoIiVzICDCtyAgUmFuayAlZC8lZCIgJSBbdVsibmFtZSJdLCBsdiwgdVsibWF4Il1dLCAyMiwgQ29sb3IoMC45OCwgMC45MiwgMC44KSkpCgkJaW5mby5hZGRfY2hpbGQoX2xhYmVsKHVbImRlc2MiXSwgMTYsIENvbG9yKDAuOCwgMC44MiwgMC44NikpKQoJCWlmIGx2ID49IGludCh1WyJtYXgiXSk6CgkJCXJvdy5hZGRfY2hpbGQoX2xhYmVsKCJNQVhFRCIsIDIwLCBDb2xvcigwLjYsIDEuMCwgMC42NSkpKQoJCWVsc2U6CgkJCXZhciBjIDo9IEdhbWUudXBncmFkZV9jb3N0KGlkLCBsdikKCQkJdmFyIGNvc3RfdHh0IDo9ICIlZCBjb2lucyIgJSBjWyJjb2lucyJdCgkJCWlmIGNbInN0YXIiXSA+IDA6CgkJCQljb3N0X3R4dCArPSAiICAlZCBzdGFyIiAlIGNbInN0YXIiXQoJCQlpZiBjWyJlc3NlbmNlIl0gPiAwOgoJCQkJY29zdF90eHQgKz0gIiAgJWQgZXNzIiAlIGNbImVzc2VuY2UiXQoJCQl2YXIgYiA6PSBfYnV0dG9uKGNvc3RfdHh0LCBmdW5jKCk6CgkJCQlpZiBHYW1lLmJ1eV91cGdyYWRlKGlkKToKCQkJCQlHYW1lLmF1ZGlvLnBsYXlfc2Z4KCJzZnhfbGV2ZWx1cCIsIC0yLjApCgkJCQkJdG9hc3QoIiVzIHVwZ3JhZGVkIHRvIHJhbmsgJWQiICUgW3VbIm5hbWUiXSwgR2FtZS51cGdyYWRlc1tpZF1dLCAicmV3YXJkIikKCQkJCQlvcGVuX3Nob3AoKQoJCQkJZWxzZToKCQkJCQl0b2FzdCgiTm90IGVub3VnaCByZXNvdXJjZXMiLCAid2FybiIpLCAx
-OCwgVmVjdG9yMigyNTAsIDUwKSwgR2FtZS5jYW5fYnV5X3VwZ3JhZGUoaWQpKQoJCQliLmRpc2FibGVkID0gbm90IEdhbWUuY2FuX2J1eV91cGdyYWRlKGlkKQoJCQlyb3cuYWRkX2NoaWxkKGIpCgkjIGNvbnN1bWFibGVzCgl2YXIgcm93MiA6PSBIQm94Q29udGFpbmVyLm5ldygpCglyb3cyLmFkZF90aGVtZV9jb25zdGFudF9vdmVycmlkZSgic2VwYXJhdGlvbiIsIDEyKQoJYm9keS5hZGRfY2hpbGQocm93MikKCXZhciBiX3RvbiA6PSBfYnV0dG9uKCJSZWZpbGwgRW1iZXIgVG9uaWNzICgyMCBjb2lucykiLCBmdW5jKCk6CgkJaWYgR2FtZS5idXlfdG9uaWNzKCk6CgkJCUdhbWUuYXVkaW8ucGxheV9zZngoInNmeF9jb2luIiwgLTIuMCkKCQkJdG9hc3QoIlRvbmljcyByZWZpbGxlZCIsICJyZXdhcmQiKQoJCQlvcGVuX3Nob3AoKQoJCWVsc2U6CgkJCXRvYXN0KCJUb25pY3MgZnVsbCBvciBub3QgZW5vdWdoIGNvaW5zIiwgIndhcm4iKSwgMTgsIFZlY3RvcjIoMzYwLCA1MiksIGZhbHNlKQoJYl90b24uZGlzYWJsZWQgPSBub3QgKEdhbWUuY29pbnMgPj0gMjAgYW5kIEdhbWUudG9uaWNfY291bnQgPCBHYW1lLnRvbmljX21heCgpKQoJcm93Mi5hZGRfY2hpbGQoYl90b24pCgl2YXIgYl9zdCA6PSBfYnV0dG9uKCJCdXkgU3RhcnN0b25lICg0NSBjb2lucykiLCBmdW5jKCk6CgkJaWYgR2FtZS5idXlfc3RhcnN0b25lKCk6CgkJCUdhbWUuYXVkaW8ucGxheV9zZngoInNmeF9jb2luIiwgLTIuMCkKCQkJb3Blbl9zaG9wKCkKCQllbHNlOgoJCQl0b2FzdCgiTm90IGVub3VnaCBjb2lucyIsICJ3YXJuIiksIDE4LCBWZWN0b3IyKDMyMCwgNTIpLCBmYWxzZSkKCWJfc3QuZGlzYWJsZWQgPSBHYW1lLmNvaW5zIDwgNDUKCXJvdzIuYWRkX2NoaWxkKGJfc3QpCgltb2RhbF9ib3guYWRkX2NoaWxkKF9sYWJlbCgiU3RhcnN0b25lIGNvbWVzIGZyb20gY2hlc3RzIGFuZCBxdWVzdHMuIEdsb29tIEVzc2VuY2UgZHJvcHMgZnJvbSBkZWZlYXRlZCBHbG9vbS4iLCAxNSwgQ29sb3IoMC43OCwgMC44LCAwLjg0KSkpCgoKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0gcXVlc3RzCmZ1bmMgb3Blbl9xdWVzdHMoKSAtPiB2b2lkOgoJX29wZW5fbW9kYWwoInF1ZXN0cyIsIDg4MCwgNjQwKQoJX21vZGFsX2hlYWRlcigiUXVlc3QgTG9nIiwgIkRheSAlZCIgJSBHYW1lLmRheSkKCXZhciBib2R5IDo9IF9zY3JvbGxfYm9keSg0MjApCglib2R5LmFkZF9jaGlsZChfbGFiZWwoIk1BSU4gU1RPUlkgIMK3ICBUaGUgRW1iZXIgQ292ZW5hbnQiLCAyMiwgQ29sb3IoMS4wLCAwLjc0LCAwLjM4KSkpCgl2YXIgbW8gOj0gR2FtZS5tYWluX29iamVjdGl2ZSgpCglib2R5LmFkZF9jaGlsZChfd3JhcCgiJXMlcyIgJSBbbW9bInRleHQiXSwgKCIgICglZC8lZCkiICUgW21vWyJoYXZlIl0sIG1vWyJuZWVkIl1dKSBpZiBpbnQobW9bIm5lZWQiXSkgPiAxIGVsc2UgIiJdLCAxOSkpCglib2R5LmFkZF9jaGlsZChfbGFiZWwoIkJlYWNvbnMgbGl0OiAlZCAvIDUgICDCtyAgIEFldGhlciBDcnlzdGFsczogJWQgLyAlZCAgIMK3ICAgV2FyZGVuIFNpZ2lsczogJWQgLyAzIiAlIFtHYW1lLmJlYWNvbnNfbGl0KCksIEdhbWUuY3J5c3RhbHMuc2l6ZSgpLCBHYW1lLmNyeXN0YWxzX3RvdGFsKCksIGludChHYW1lLmZsYWdzLmdldCgic2lnaWxzIiwgMCkpXSwgMTYsIENvbG9yKDAuODIsIDAuODUsIDAuOSkpKQoJYm9keS5hZGRfY2hpbGQoX2xhYmVsKCJTSURFIFFVRVNUUyIsIDIyLCBDb2xvcigxLjAsIDAuNzQsIDAuMzgpKSkKCWZvciBpZCBpbiBHYW1lLlNJREVfT1JERVI6CgkJdmFyIHM6IERpY3Rpb25hcnkgPSBTSURFU19zYWZlKGlkKQoJCXZhciBzdDogaW50ID0gR2FtZS5zaWRlW2lkXQoJCXZhciBzbyA6PSBHYW1lLnNpZGVfb2JqZWN0aXZlKGlkKQoJCXZhciB0aXRsZSA6PSAiJXMg4oCUICVzIiAlIFtzWyJ0aXRsZSJdLCBbIkxvY2tlZCAoYWR2YW5jZSB0aGUgbWFpbiBzdG9yeSkiLCAiQWN0aXZlICAoJWQvJWQpIiAlIFtzb1siaGF2ZSJdLCBzb1sibmVlZCJdXSwgIkNvbXBsZXRlIl1bc3RdXQoJCWJvZHkuYWRkX2NoaWxkKF9sYWJlbCh0aXRsZSwgMTksIENvbG9yKDAuOTUsIDAuOTIsIDAuODQpIGlmIHN0ID4gMCBlbHNlIENvbG9yKDAuNiwgMC42MiwgMC42NikpKQoJCWJvZHkuYWRkX2NoaWxkKF93cmFwKHNbImRlc2MiXSwgMTYsIENvbG9yKDAuOCwgMC44MiwgMC44NikpKQoJYm9keS5hZGRfY2hpbGQoX2xhYmVsKCJU
-UkFWRUwgTk9URVMiLCAyMiwgQ29sb3IoMS4wLCAwLjc0LCAwLjM4KSkpCglib2R5LmFkZF9jaGlsZChfd3JhcCgiQ2FtcCBBdXJvcmEgaXMgdGhlIGh1YjogcmVzdCwgcmVmaWxsIHRvbmljcywgdHJhdmVsIHRvIGxpdCBiZWFjb25zLiBFYWNoIGxpdCBiZWFjb24gaGVhbHMgeW91IGFuZCBiZWNvbWVzIGEgY2hlY2twb2ludC4gR2xvb20gZ3Jvd3Mgc3Ryb25nZXIgYXQgbmlnaHQuIEFldGhlciBDcnlzdGFscyByYWlzZSB5b3VyIG1heCBzdGFtaW5hIGJ5IDggZWFjaC4iLCAxNiwgQ29sb3IoMC44LCAwLjgyLCAwLjg2KSkpCgoKZnVuYyBTSURFU19zYWZlKGlkOiBTdHJpbmcpIC0+IERpY3Rpb25hcnk6CglyZXR1cm4gR2FtZS5TSURFU1tpZF0KCgpmdW5jIF93cmFwKHRleHQ6IFN0cmluZywgc2l6ZSA6PSAxOCwgY29sb3IgOj0gQ29sb3IoMC45MiwgMC45LCAwLjg2KSwgd2lkdGggOj0gNzkwLjApIC0+IExhYmVsOgoJdmFyIGwgOj0gX2xhYmVsKHRleHQsIHNpemUsIGNvbG9yKQoJbC5hdXRvd3JhcF9tb2RlID0gVGV4dFNlcnZlci5BVVRPV1JBUF9XT1JEX1NNQVJUCglsLmN1c3RvbV9taW5pbXVtX3NpemUgPSBWZWN0b3IyKHdpZHRoLCAxMCkKCXJldHVybiBsCgoKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0gbWFwCmZ1bmMgb3Blbl9tYXAoKSAtPiB2b2lkOgoJX29wZW5fbW9kYWwoIm1hcCIsIDEw
-NjAsIDY2MCkKCV9tb2RhbF9oZWFkZXIoIldvcmxkIE1hcCIsICJFbWJlciBWYWxsZXkiKQoJdmFyIHJvdyA6PSBIQm94Q29udGFpbmVyLm5ldygpCglyb3cuYWRkX3RoZW1lX2NvbnN0YW50X292ZXJyaWRlKCJzZXBhcmF0aW9uIiwgMTgpCgltb2RhbF9ib3guYWRkX2NoaWxkKHJvdykKCXZhciBtYXBfd3JhcCA6PSBDb250cm9sLm5ldygpCgltYXBfd3JhcC5jdXN0b21fbWluaW11bV9zaXplID0gVmVjdG9yMig0NTAsIDQ1MCkKCW1hcF93cmFwLmNsaXBfY29udGVudHMgPSB0cnVlCglyb3cuYWRkX2NoaWxkKG1hcF93cmFwKQoJdmFyIHRyIDo9IFRleHR1cmVSZWN0Lm5ldygpCgl0ci50ZXh0dXJlID0gbG9hZCgicmVzOi8vYXNzZXRzL21pbmltYXAucG5nIikKCXRyLmV4cGFuZF9tb2RlID0gVGV4dHVyZVJlY3QuRVhQQU5EX0lHTk9SRV9TSVpFCgl0ci5zdHJldGNoX21vZGUgPSBUZXh0dXJlUmVjdC5TVFJFVENIX1NDQUxFCgl0ci5zZXRfYW5jaG9yc19hbmRfb2Zmc2V0c19wcmVzZXQoQ29udHJvbC5QUkVTRVRfRlVMTF9SRUNUKQoJbWFwX3dyYXAuYWRkX2NoaWxkKHRyKQoJdmFyIG92IDo9IE1pbmltYXBPdmVybGF5Lm5ldygpCglvdi51aSA9IHNlbGYKCW92LnNldF9hbmNob3JzX2FuZF9vZmZzZXRzX3ByZXNldChDb250cm9sLlBSRVNFVF9GVUxMX1JFQ1QpCgltYXBfd3JhcC5hZGRfY2hpbGQob3YpCgl2YXIgaW5mbyA6PSBWQm94Q29udGFpbmVyLm5ldygpCglpbmZvLnNpemVfZmxhZ3NfaG9yaXpvbnRhbCA9IENv
-bnRyb2wuU0laRV9FWFBBTkRfRklMTAoJaW5mby5hZGRfdGhlbWVfY29uc3RhbnRfb3ZlcnJpZGUoInNlcGFyYXRpb24iLCA4KQoJcm93LmFkZF9jaGlsZChpbmZvKQoJaW5mby5hZGRfY2hpbGQoX2xhYmVsKCJMQU5ETUFSS1MiLCAyMiwgQ29sb3IoMS4wLCAwLjc0LCAwLjM4KSkpCgl2YXIgcG9pc19saXN0IDo9IFtbImNhbXAiLCAiQ2FtcCBBdXJvcmEg4oCUIGh1YiwgQnJhbm4ncyBzaG9wLCBjYW1wZmlyZSJdLCBbIndoaXNwZXIiLCAiV2hpc3Blcndvb2QgR2xhZGUg4oCUIGZpcnN0IGJlYWNvbiJdLCBbInJpdmVuIiwgIlJpdmVuIEJyaWRnZSDigJQgcml2ZXIgY3Jvc3NpbmcgJiBiZWFjb24iXSwgWyJydWlucyIsICJBc2hlbiBSdWlucyDigJQgc3RvbmUgc2VudGluZWwgJiBiZWFjb24iXSwgWyJmcm9zdCIsICJGcm9zdHBlYWsg4oCUIGhpZ2ggc25vdyBwZWFrICYgYmVhY29uIl0sIFsic2hyaW5lIiwgIlN1bmtlbiBTaHJpbmUg4oCUIGlzbGFuZCBpbiBNaXJyb3IgTGFrZSJdLCBbInRvd2VyIiwgIk9sZCBXYXRjaHRvd2VyIOKAlCBjbGltYiB0aGUgdmluZXMgZm9yIGEgY2FjaGUiXSwgWyJob2xsb3ciLCAiQ3J5c3RhbCBIb2xsb3cg4oCUIGNyeXN0YWwgc3BpcmVzICYgY2hlc3QiXSwgWyJjYWxkZXJhIiwgIkVtYmVyIENhbGRlcmEg4oCUIHRoZSBIb2xsb3cgV2FyZGVuIl1dCglmb3IgaXQgaW4gcG9pc19saXN0OgoJCXZhciBsaXRfbWFyayA6PSAiIgoJCWlmIGl0WzBdIGluIEdhbWUuQkVBQ09OUzoKCQkJbGl0
-X21hcmsgPSAiICBbTGl0XSIgaWYgR2FtZS5iZWFjb25zLmdldChpdFswXSwgZmFsc2UpIGVsc2UgIiAgW0RhcmtdIgoJCWluZm8uYWRkX2NoaWxkKF93cmFwKCLigKIgIiArIGl0WzFdICsgbGl0X21hcmssIDE1LCBDb2xvcigwLjksIDAuODgsIDAuODQpLCA0MzAuMCkpCglpbmZvLmFkZF9jaGlsZChfd3JhcCgiQmx1ZSBkb3Q6IGNhbXAuIE9yYW5nZSBkb3RzOiBsaXQgYmVhY29ucy4gUHVycGxlIGRvdHM6IGRhcmsgYmVhY29ucy4gUmluZzogY3VycmVudCBvYmplY3RpdmUuIiwgMTMsIENvbG9yKDAuNzYsIDAuNzgsIDAuODIpLCA0MzAuMCkpCgoKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIHNldHRpbmdzCmZ1bmMgb3Blbl9zZXR0aW5ncygpIC0+IHZvaWQ6Cgl2YXIgYmFja190b190aXRsZSA6PSB0aXRsZV9zaG93bgoJaWYgbm90IGJhY2tfdG9fdGl0bGU6CgkJX29wZW5fbW9kYWwoInNldHRpbmdzIiwgNzYwLCA1NjApCgllbHNlOgoJCV9vcGVuX21vZGFsKCJzZXR0aW5nc190aXRsZSIsIDc2MCwgNTYwKQoJX21vZGFsX2hlYWRlcigiU2V0dGluZ3MiLCAiIikKCXNldHRpbmdzX3dpZGdldHMuY2xlYXIoKQoJdmFyIGJvZHkgOj0gVkJveENvbnRhaW5lci5uZXcoKQoJYm9keS5hZGRfdGhlbWVfY29uc3RhbnRfb3ZlcnJpZGUoInNlcGFyYXRpb24iLCAxNCkKCWJvZHkuc2l6ZV9mbGFnc192ZXJ0aWNhbCA9IENvbnRyb2wuU0laRV9FWFBBTkRf
-RklMTAoJbW9kYWxfYm94LmFkZF9jaGlsZChib2R5KQoJIyBxdWFsaXR5Cgl2YXIgcV9yb3cgOj0gSEJveENvbnRhaW5lci5uZXcoKQoJcV9yb3cuYWRkX3RoZW1lX2NvbnN0YW50X292ZXJyaWRlKCJzZXBhcmF0aW9uIiwgMTApCglib2R5LmFkZF9jaGlsZChfbGFiZWwoIkdyYXBoaWNzIHF1YWxpdHkiLCAyMikpCglxX3Jvdy5hZGRfY2hpbGQoQ29udHJvbC5uZXcoKSkKCXZhciBxbCA6PSBIQm94Q29udGFpbmVyLm5ldygpCglxbC5hZGRfdGhlbWVfY29uc3RhbnRfb3ZlcnJpZGUoInNlcGFyYXRpb24iLCAxMCkKCXFfcm93LmFkZF9jaGlsZChxbCkKCWJvZHkuYWRkX2NoaWxkKHFfcm93KQoJZm9yIGkgaW4gMzoKCQl2YXIgcW46IFN0cmluZyA9IFsiTG93IiwgIk1lZGl1bSIsICJIaWdoIl1baV0KCQl2YXIgcWIgOj0gX2J1dHRvbihxbiwgZnVuYygpOgoJCQlHYW1lLnNldF9zZXR0aW5nKCJxdWFsaXR5IiwgaSkKCQkJb3Blbl9zZXR0aW5ncygpLCAyMCwgVmVjdG9yMigxMjAsIDUwKSwgaW50KEdhbWUuc2V0dGluZ3NbInF1YWxpdHkiXSkgPT0gaSkKCQlxbC5hZGRfY2hpbGQocWIpCglib2R5LmFkZF9jaGlsZChfbGFiZWwoWyJMb3c6IDcyJSAzRCByZXNvbHV0aW9uLCAxMDI0IHNoYWRvd3MsIG5vIGJsb29tL1NTQU8sIGxpZ2h0IGdyYXNzLiIsICJNZWRpdW06IDg4JSByZXNvbHV0aW9uLCAyMDQ4IHNoYWRvd3MsIGJsb29tIG9uLiIsICJIaWdoOiBmdWxsIHJlc29sdXRpb24sIDQwOTYgc2hhZG93cywgYmxvb20gKyBT
-U0FPLCBmdWxsIGdyYXNzLiJdW2ludChHYW1lLnNldHRpbmdzWyJxdWFsaXR5Il0pXSwgMTUsIENvbG9yKDAuOCwgMC44MywgMC44OCkpKQoJIyBtb3ZlIG1vZGUKCWJvZHkuYWRkX2NoaWxkKF9sYWJlbCgiTW92ZSBjb250cm9sIiwgMjIpKQoJdmFyIG1tX3JvdyA6PSBIQm94Q29udGFpbmVyLm5ldygpCgltbV9yb3cuYWRkX3RoZW1lX2NvbnN0YW50X292ZXJyaWRlKCJzZXBhcmF0aW9uIiwgMTApCglib2R5LmFkZF9jaGlsZChtbV9yb3cpCglmb3IgbSBpbiBbInRhcCIsICJqb3lzdGljayJdOgoJCXZhciBtYiA6PSBfYnV0dG9uKG0uY2FwaXRhbGl6ZSgpLCBmdW5jKCk6CgkJCUdhbWUuc2V0X3NldHRpbmcoIm1vdmVfbW9kZSIsIG0pCgkJCW9wZW5fc2V0dGluZ3MoKSwgMjAsIFZlY3RvcjIoMTIwLCA1MCksIHN0cihHYW1lLnNldHRpbmdzWyJtb3ZlX21vZGUiXSkgPT0gbSkKCQltbV9yb3cuYWRkX2NoaWxkKG1iKQoJIyBzbGlkZXJzCgl2YXIgc2xpZGVycyA6PSBbWyJtdXNpYyIsICJNdXNpYyB2b2x1bWUiLCAwLjAsIDEuMCwgMC4wNV0sIFsic2Z4IiwgIlNvdW5kIGVmZmVjdHMgdm9sdW1lIiwgMC4wLCAxLjAsIDAuMDVdLCBbInNlbnMiLCAiQ2FtZXJhIHNlbnNpdGl2aXR5IiwgMC40LCAyLjAsIDAuMV1dCglmb3Igc2wgaW4gc2xpZGVyczoKCQl2YXIgciA6PSBIQm94Q29udGFpbmVyLm5ldygpCgkJci5hZGRfdGhlbWVfY29uc3RhbnRfb3ZlcnJpZGUoInNlcGFyYXRpb24iLCAxMikKCQlib2R5LmFkZF9jaGlsZChy
-KQoJCXZhciBubSA6PSBfbGFiZWwoc2xbMV0sIDIxKQoJCW5tLmN1c3RvbV9taW5pbXVtX3NpemUgPSBWZWN0b3IyKDI1MCwgMzApCgkJci5hZGRfY2hpbGQobm0pCgkJdmFyIHMgOj0gSFNsaWRlci5uZXcoKQoJCXMubWluX3ZhbHVlID0gc2xbMl0KCQlzLm1heF92YWx1ZSA9IHNsWzNdCgkJcy5zdGVwID0gc2xbNF0KCQlzLnZhbHVlID0gZmxvYXQoR2FtZS5zZXR0aW5nc1tzbFswXV0pCgkJcy5jdXN0b21fbWluaW11bV9zaXplID0gVmVjdG9yMigzMDAsIDM0KQoJCXMubmFtZSA9ICJzbGlkZXJfIiArIHN0cihzbFswXSkKCQlyLmFkZF9jaGlsZChzKQoJCXZhciB2YWwgOj0gX2xhYmVsKCIlLjJmIiAlIGZsb2F0KEdhbWUuc2V0dGluZ3Nbc2xbMF1dKSwgMTgsIENvbG9yKDEsIDAuODYsIDAuNTUpKQoJCXZhbC5jdXN0b21fbWluaW11bV9zaXplID0gVmVjdG9yMig2MCwgMzApCgkJci5hZGRfY2hpbGQodmFsKQoJCXZhciBrZXk6IFN0cmluZyA9IHNsWzBdCgkJcy52YWx1ZV9jaGFuZ2VkLmNvbm5lY3QoZnVuYyh2KToKCQkJR2FtZS5zZXRfc2V0dGluZyhrZXksIHYpCgkJCXZhbC50ZXh0ID0gIiUuMmYiICUgdikKCSMgcmVzZXQgc2F2ZQoJYm9keS5hZGRfY2hpbGQoX2xhYmVsKCJEYW5nZXIgem9uZSIsIDIwLCBDb2xvcigxLjAsIDAuNiwgMC41KSkpCglib2R5LmFkZF9jaGlsZChfYnV0dG9uKCJEZWxldGUgc2F2ZSBkYXRhIiwgZnVuYygpOgoJCUdhbWUuZGVsZXRlX3NhdmUoKQoJCUdhbWUubWFpbi5xdWl0X3RvX3Rp
-dGxlKCkKCQljbG9zZV9tb2RhbCgpLCAxOCwgVmVjdG9yMigyNTAsIDQ4KSkpCglpZiB0aXRsZV9zaG93bjoKCQl0aXRsZV9zY3JlZW4udmlzaWJsZSA9IGZhbHNlCgoKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSBjYW1wZmlyZQpmdW5jIG9wZW5fY2FtcGZpcmVfbWVudSgpIC0+IHZvaWQ6Cglfb3Blbl9tb2RhbCgiY2FtcGZpcmUiLCA3MDAsIDU2MCkKCV9tb2RhbF9oZWFkZXIoIkNhbXBmaXJlIiwgIlJlc3QsIGhlYWwgYW5kIHNhdmUiKQoJdmFyIGJvZHkgOj0gVkJveENvbnRhaW5lci5uZXcoKQoJYm9keS5hZGRfdGhlbWVfY29uc3RhbnRfb3ZlcnJpZGUoInNlcGFyYXRpb24iLCAxMCkKCW1vZGFsX2JveC5hZGRfY2hpbGQoYm9keSkKCXZhciBwOiBQbGF5ZXIgPSBwbGF5ZXIKCWJvZHkuYWRkX2NoaWxkKF9sYWJlbCgiSGVhbHRoICVkLyVkICDCtyAgVG9uaWNzICVkLyVkIiAlIFtpbnQocC5ocCksIGludChHYW1lLm1heF9ocCgpKSwgR2FtZS50b25pY19jb3VudCwgR2FtZS50b25pY19tYXgoKV0sIDE4LCBDb2xvcigwLjg2LCAwLjg4LCAwLjkyKSkpCglib2R5LmFkZF9jaGlsZChfYnV0dG9uKCJSZXN0IGFuZCByZWZpbGwgdG9uaWNzIiwgZnVuYygpOgoJCUdhbWUubWFpbi5jYW1wZmlyZV9yZXN0KGZhbHNlKQoJCWNsb3NlX21vZGFsKCksIDIyLCBWZWN0b3IyKDAsIDU0KSwgdHJ1ZSkpCglib2R5LmFkZF9jaGlsZChfYnV0dG9uKCJSZXN0IHVu
-dGlsIG5pZ2h0ZmFsbCIsIGZ1bmMoKToKCQlHYW1lLm1haW4uY2FtcGZpcmVfcmVzdCh0cnVlKQoJCWNsb3NlX21vZGFsKCksIDIyLCBWZWN0b3IyKDAsIDU0KSkpCglib2R5LmFkZF9jaGlsZChfbGFiZWwoIlRyYXZlbCB0byBhIGxpdCBiZWFjb24iLCAxOSwgQ29sb3IoMS4wLCAwLjc4LCAwLjQ1KSkpCgl2YXIgZ3JpZCA6PSBHcmlkQ29udGFpbmVyLm5ldygpCglncmlkLmNvbHVtbnMgPSAyCglncmlkLmFkZF90aGVtZV9jb25zdGFudF9vdmVycmlkZSgiaF9zZXBhcmF0aW9uIiwgMTApCglncmlkLmFkZF90aGVtZV9jb25zdGFudF9vdmVycmlkZSgidl9zZXBhcmF0aW9uIiwgMTApCglib2R5LmFkZF9jaGlsZChncmlkKQoJZm9yIGlkIGluIEdhbWUuQkVBQ09OX09SREVSOgoJCWlmIEdhbWUuYmVhY29ucy5nZXQoaWQsIGZhbHNlKToKCQkJdmFyIGJpZDogU3RyaW5nID0gaWQKCQkJZ3JpZC5hZGRfY2hpbGQoX2J1dHRvbihHYW1lLkJFQUNPTlNbaWRdWyJuYW1lIl0ucmVwbGFjZSgiIEJlYWNvbiIsICIiKSwgZnVuYygpOgoJCQkJY2xvc2VfbW9kYWwoKQoJCQkJR2FtZS5tYWluLmNhbXBmaXJlX3RyYXZlbChiaWQpLCAxOCwgVmVjdG9yMigzMDAsIDQ4KSkpCglib2R5LmFkZF9jaGlsZChfbGFiZWwoIlVubGl0IGJlYWNvbnMgY2Fubm90IGJlIHJlYWNoZWQgYnkgd2F5c2hyaW5lLiIsIDE0LCBDb2xvcigwLjc1LCAwLjc4LCAwLjgyKSkpCgoK
+extends "res://scripts/ui_core.gd"
+func _build_modal() -> void:
+	modal = Control.new()
+	modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(modal)
+	modal_bg = ColorRect.new()
+	modal_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	modal_bg.color = Color(0.01, 0.02, 0.04, 0.66)
+	modal_bg.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			pass)
+	modal.add_child(modal_bg)
+	modal_panel = _panel(Color(0.035, 0.05, 0.075, 0.96), Color(1.0, 0.8, 0.5, 0.35), 20)
+	modal_panel.anchor_left = 0.5
+	modal_panel.anchor_top = 0.5
+	modal_panel.anchor_right = 0.5
+	modal_panel.anchor_bottom = 0.5
+	modal.add_child(modal_panel)
+	modal.visible = false
+
+
+func _open_modal(kind: String, w: float, h: float) -> void:
+	modal_kind = kind
+	modal.visible = true
+	modal_panel.offset_left = -w * 0.5
+	modal_panel.offset_right = w * 0.5
+	modal_panel.offset_top = -h * 0.5
+	modal_panel.offset_bottom = h * 0.5
+	for c in modal_panel.get_children():
+		c.queue_free()
+	modal_box = VBoxContainer.new()
+	modal_box.add_theme_constant_override("separation", 10)
+	modal_panel.add_child(modal_box)
+	get_tree().paused = true
+	if player != null:
+		player.set_move(Vector2.ZERO)
+
+
+func close_modal() -> void:
+	if modal_kind == "":
+		return
+	modal_kind = ""
+	modal.visible = false
+	get_tree().paused = false
+	settings_widgets.clear()
+
+
+func _modal_header(title: String, sub := "") -> void:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	modal_box.add_child(hb)
+	var t := _label(title, 32, Color(1.0, 0.9, 0.68))
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(t)
+	if sub != "":
+		var s := _label(sub, 17, Color(0.86, 0.84, 0.78))
+		hb.add_child(s)
+	hb.add_child(_button("Close", func(): close_modal(), 18, Vector2(110, 44)))
+
+
+func _scroll_body(min_h := 300.0) -> VBoxContainer:
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(0, min_h)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	modal_box.add_child(sc)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(v)
+	return v
+
+
+# -------------------------------------------------------------- dialogue
+func show_dialogue(speaker: String, text: String, on_close: Callable = Callable(), extra_label := "", extra_action: Callable = Callable()) -> void:
+	if title_shown:
+		# opened from title (settings / credits)
+		_open_lore_modal(speaker, text)
+		return
+	_open_modal("dialogue", 860, 380)
+	var sp := _label(speaker, 28, Color(1.0, 0.78, 0.42))
+	modal_box.add_child(sp)
+	var body := _label(text, 22, Color(0.95, 0.93, 0.88))
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(800, 110)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	modal_box.add_child(body)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 12)
+	modal_box.add_child(row)
+	if extra_label != "":
+		row.add_child(_button(extra_label, func():
+			close_modal()
+			if extra_action.is_valid():
+				extra_action.call(), 22, Vector2(240, 54), true))
+	row.add_child(_button("Continue", func():
+		close_modal()
+		if on_close.is_valid():
+			on_close.call(), 22, Vector2(200, 54), true))
+
+
+func show_lore(title: String, text: String) -> void:
+	if title_shown:
+		_open_lore_modal(title, text)
+		return
+	_open_modal("dialogue", 820, 360)
+	modal_box.add_child(_label(title, 28, Color(1.0, 0.78, 0.42)))
+	var body := _label(text, 21, Color(0.95, 0.93, 0.88))
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(760, 120)
+	modal_box.add_child(body)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	modal_box.add_child(row)
+	row.add_child(_button("Close", func(): close_modal(), 22, Vector2(180, 52), true))
+
+
+func _open_lore_modal(title: String, text: String) -> void:
+	title_screen.visible = false
+	_open_modal("title_lore", 820, 380)
+	modal_box.add_child(_label(title, 28, Color(1.0, 0.78, 0.42)))
+	var body := _label(text, 21, Color(0.95, 0.93, 0.88))
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(760, 150)
+	modal_box.add_child(body)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	modal_box.add_child(row)
+	row.add_child(_button("Back", func():
+		close_modal()
+		if title_shown:
+			title_screen.visible = true, 22, Vector2(180, 52), true))
+
+
+# ------------------------------------------------------------------ shop
+func open_shop() -> void:
+	_open_modal("shop", 900, 640)
+	_modal_header("Brann's Trade Post", "Coins %d · Starstone %d · Essence %d" % [Game.coins, Game.starstone, Game.essence])
+	var body := _scroll_body(380)
+	for id in Game.UPGRADE_ORDER:
+		var u: Dictionary = Game.UPGRADES[id]
+		var lv: int = Game.upgrades[id]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		body.add_child(row)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 0)
+		row.add_child(info)
+		info.add_child(_label("%s  ·  Rank %d/%d" % [u["name"], lv, u["max"]], 22, Color(0.98, 0.92, 0.8)))
+		info.add_child(_label(u["desc"], 16, Color(0.8, 0.82, 0.86)))
+		if lv >= int(u["max"]):
+			row.add_child(_label("MAXED", 20, Color(0.6, 1.0, 0.65)))
+		else:
+			var c := Game.upgrade_cost(id, lv)
+			var cost_txt := "%d coins" % c["coins"]
+			if c["star"] > 0:
+				cost_txt += "  %d star" % c["star"]
+			if c["essence"] > 0:
+				cost_txt += "  %d ess" % c["essence"]
+			var b := _button(cost_txt, func():
+				if Game.buy_upgrade(id):
+					Game.audio.play_sfx("sfx_levelup", -2.0)
+					toast("%s upgraded to rank %d" % [u["name"], Game.upgrades[id]], "reward")
+					open_shop()
+				else:
+					toast("Not enough resources", "warn"), 18, Vector2(250, 50), Game.can_buy_upgrade(id))
+			b.disabled = not Game.can_buy_upgrade(id)
+			row.add_child(b)
+	# consumables
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 12)
+	body.add_child(row2)
+	var b_ton := _button("Refill Ember Tonics (20 coins)", func():
+		if Game.buy_tonics():
+			Game.audio.play_sfx("sfx_coin", -2.0)
+			toast("Tonics refilled", "reward")
+			open_shop()
+		else:
+			toast("Tonics full or not enough coins", "warn"), 18, Vector2(360, 52), false)
+	b_ton.disabled = not (Game.coins >= 20 and Game.tonic_count < Game.tonic_max())
+	row2.add_child(b_ton)
+	var b_st := _button("Buy Starstone (45 coins)", func():
+		if Game.buy_starstone():
+			Game.audio.play_sfx("sfx_coin", -2.0)
+			open_shop()
+		else:
+			toast("Not enough coins", "warn"), 18, Vector2(320, 52), false)
+	b_st.disabled = Game.coins < 45
+	row2.add_child(b_st)
+	modal_box.add_child(_label("Starstone comes from chests and quests. Gloom Essence drops from defeated Gloom.", 15, Color(0.78, 0.8, 0.84)))
+
+
+# ------------------------------------------------------------------ quests
+func open_quests() -> void:
+	_open_modal("quests", 880, 640)
+	_modal_header("Quest Log", "Day %d" % Game.day)
+	var body := _scroll_body(420)
+	body.add_child(_label("MAIN STORY  ·  The Ember Covenant", 22, Color(1.0, 0.74, 0.38)))
+	var mo := Game.main_objective()
+	body.add_child(_wrap("%s%s" % [mo["text"], ("  (%d/%d)" % [mo["have"], mo["need"]]) if int(mo["need"]) > 1 else ""], 19))
+	body.add_child(_label("Beacons lit: %d / 5   ·   Aether Crystals: %d / %d   ·   Warden Sigils: %d / 3" % [Game.beacons_lit(), Game.crystals.size(), Game.crystals_total(), int(Game.flags.get("sigils", 0))], 16, Color(0.82, 0.85, 0.9)))
+	body.add_child(_label("SIDE QUESTS", 22, Color(1.0, 0.74, 0.38)))
+	for id in Game.SIDE_ORDER:
+		var s: Dictionary = SIDES_safe(id)
+		var st: int = Game.side[id]
+		var so := Game.side_objective(id)
+		var title := "%s — %s" % [s["title"], ["Locked (advance the main story)", "Active  (%d/%d)" % [so["have"], so["need"]], "Complete"][st]]
+		body.add_child(_label(title, 19, Color(0.95, 0.92, 0.84) if st > 0 else Color(0.6, 0.62, 0.66)))
+		body.add_child(_wrap(s["desc"], 16, Color(0.8, 0.82, 0.86)))
+	body.add_child(_label("TRAVEL NOTES", 22, Color(1.0, 0.74, 0.38)))
+	body.add_child(_wrap("Camp Aurora is the hub: rest, refill tonics, trade with Brann and travel to lit beacons. Each lit beacon heals you and becomes a checkpoint. Gloom grows stronger at night. Aether Crystals raise your max stamina by 8 each.", 16, Color(0.8, 0.82, 0.86)))
+
+
+func SIDES_safe(id: String) -> Dictionary:
+	return Game.SIDES[id]
+
+
+func _wrap(text: String, size := 18, color := Color(0.92, 0.9, 0.86), width := 790.0) -> Label:
+	var l := _label(text, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(width, 10)
+	return l
+
+
+# --------------------------------------------------------------------- map
+func open_map() -> void:
+	_open_modal("map", 1060, 660)
+	_modal_header("World Map", "Ember Valley")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	modal_box.add_child(row)
+	var map_wrap := Control.new()
+	map_wrap.custom_minimum_size = Vector2(450, 450)
+	map_wrap.clip_contents = true
+	row.add_child(map_wrap)
+	var tr := TextureRect.new()
+	tr.texture = load("res://assets/minimap.png")
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_wrap.add_child(tr)
+	var ov := MinimapOverlay.new()
+	ov.ui = self
+	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_wrap.add_child(ov)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 8)
+	row.add_child(info)
+	info.add_child(_label("LANDMARKS", 22, Color(1.0, 0.74, 0.38)))
+	var pois_list := [["camp", "Camp Aurora — hub, Brann's shop, campfire"], ["whisper", "Whisperwood Glade — first beacon"], ["riven", "Riven Bridge — river crossing & beacon"], ["ruins", "Ashen Ruins — stone sentinel & beacon"], ["frost", "Frostpeak — high snow peak & beacon"], ["shrine", "Sunken Shrine — island in Mirror Lake"], ["tower", "Old Watchtower — climb the vines for a cache"], ["hollow", "Crystal Hollow — crystal spires & chest"], ["caldera", "Ember Caldera — the Hollow Warden"]]
+	for it in pois_list:
+		var lit_mark := ""
+		if it[0] in Game.BEACONS:
+			lit_mark = "  [Lit]" if Game.beacons.get(it[0], false) else "  [Dark]"
+		info.add_child(_wrap("• " + it[1] + lit_mark, 15, Color(0.9, 0.88, 0.84), 430.0))
+	info.add_child(_wrap("Blue dot: camp. Orange dots: lit beacons. Purple dots: dark beacons. Ring: current objective.", 13, Color(0.76, 0.78, 0.82), 430.0))
+
+
+# ---------------------------------------------------------------- settings
+func open_settings() -> void:
+	var back_to_title := title_shown
+	if not back_to_title:
+		_open_modal("settings", 760, 560)
+	else:
+		_open_modal("settings_title", 760, 560)
+	_modal_header("Settings", "")
+	settings_widgets.clear()
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 14)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	modal_box.add_child(body)
+	# quality
+	var q_row := HBoxContainer.new()
+	q_row.add_theme_constant_override("separation", 10)
+	body.add_child(_label("Graphics quality", 22))
+	q_row.add_child(Control.new())
+	var ql := HBoxContainer.new()
+	ql.add_theme_constant_override("separation", 10)
+	q_row.add_child(ql)
+	body.add_child(q_row)
+	for i in 3:
+		var qn: String = ["Low", "Medium", "High"][i]
+		var qb := _button(qn, func():
+			Game.set_setting("quality", i)
+			open_settings(), 20, Vector2(120, 50), int(Game.settings["quality"]) == i)
+		ql.add_child(qb)
+	body.add_child(_label(["Low: 72% 3D resolution, 1024 shadows, no bloom/SSAO, light grass.", "Medium: 88% resolution, 2048 shadows, bloom on.", "High: full resolution, 4096 shadows, bloom + SSAO, full grass."][int(Game.settings["quality"])], 15, Color(0.8, 0.83, 0.88)))
+	# move mode
+	body.add_child(_label("Move control", 22))
+	var mm_row := HBoxContainer.new()
+	mm_row.add_theme_constant_override("separation", 10)
+	body.add_child(mm_row)
+	for m in ["tap", "joystick"]:
+		var mb := _button(m.capitalize(), func():
+			Game.set_setting("move_mode", m)
+			open_settings(), 20, Vector2(120, 50), str(Game.settings["move_mode"]) == m)
+		mm_row.add_child(mb)
+	# sliders
+	var sliders := [["music", "Music volume", 0.0, 1.0, 0.05], ["sfx", "Sound effects volume", 0.0, 1.0, 0.05], ["sens", "Camera sensitivity", 0.4, 2.0, 0.1]]
+	for sl in sliders:
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 12)
+		body.add_child(r)
+		var nm := _label(sl[1], 21)
+		nm.custom_minimum_size = Vector2(250, 30)
+		r.add_child(nm)
+		var s := HSlider.new()
+		s.min_value = sl[2]
+		s.max_value = sl[3]
+		s.step = sl[4]
+		s.value = float(Game.settings[sl[0]])
+		s.custom_minimum_size = Vector2(300, 34)
+		s.name = "slider_" + str(sl[0])
+		r.add_child(s)
+		var val := _label("%.2f" % float(Game.settings[sl[0]]), 18, Color(1, 0.86, 0.55))
+		val.custom_minimum_size = Vector2(60, 30)
+		r.add_child(val)
+		var key: String = sl[0]
+		s.value_changed.connect(func(v):
+			Game.set_setting(key, v)
+			val.text = "%.2f" % v)
+	# reset save
+	body.add_child(_label("Danger zone", 20, Color(1.0, 0.6, 0.5)))
+	body.add_child(_button("Delete save data", func():
+		Game.delete_save()
+		Game.main.quit_to_title()
+		close_modal(), 18, Vector2(250, 48)))
+	if title_shown:
+		title_screen.visible = false
+
+
+# -------------------------------------------------------------- campfire
+func open_campfire_menu() -> void:
+	_open_modal("campfire", 700, 560)
+	_modal_header("Campfire", "Rest, heal and save")
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 10)
+	modal_box.add_child(body)
+	var p: Player = player
+	body.add_child(_label("Health %d/%d  ·  Tonics %d/%d" % [int(p.hp), int(Game.max_hp()), Game.tonic_count, Game.tonic_max()], 18, Color(0.86, 0.88, 0.92)))
+	body.add_child(_button("Rest and refill tonics", func():
+		Game.main.campfire_rest(false)
+		close_modal(), 22, Vector2(0, 54), true))
+	body.add_child(_button("Rest until nightfall", func():
+		Game.main.campfire_rest(true)
+		close_modal(), 22, Vector2(0, 54)))
+	body.add_child(_label("Travel to a lit beacon", 19, Color(1.0, 0.78, 0.45)))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	body.add_child(grid)
+	for id in Game.BEACON_ORDER:
+		if Game.beacons.get(id, false):
+			var bid: String = id
+			grid.add_child(_button(Game.BEACONS[id]["name"].replace(" Beacon", ""), func():
+				close_modal()
+				Game.main.campfire_travel(bid), 18, Vector2(300, 48)))
+	body.add_child(_label("Unlit beacons cannot be reached by wayshrine.", 14, Color(0.75, 0.78, 0.82)))
+
+
