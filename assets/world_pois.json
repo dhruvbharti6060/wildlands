@@ -1,0 +1,89 @@
+{
+  "half": 480.0,
+  "world": 960.0,
+  "water": 6.0,
+  "hmax": 95.0,
+  "river_at_40": 48.90425732260833,
+  "pois": [
+    {
+      "id": "camp",
+      "name": "Camp Aurora",
+      "x": -60.0,
+      "z": 264.0,
+      "r": 48.0,
+      "h": 9.5
+    },
+    {
+      "id": "whisper",
+      "name": "Whisperwood Glade",
+      "x": -236.0,
+      "z": 68.0,
+      "r": 26.0,
+      "h": 13.0
+    },
+    {
+      "id": "riven",
+      "name": "Riven Bridge",
+      "x": 44.0,
+      "z": 80.0,
+      "r": 20.0,
+      "h": 9.0
+    },
+    {
+      "id": "ruins",
+      "name": "Ashen Ruins",
+      "x": -224.0,
+      "z": 168.0,
+      "r": 56.0,
+      "h": 16.5
+    },
+    {
+      "id": "frost",
+      "name": "Frostpeak",
+      "x": -296.0,
+      "z": -236.0,
+      "r": 30.0,
+      "h": 72.0
+    },
+    {
+      "id": "shrine",
+      "name": "Sunken Shrine",
+      "x": 128.0,
+      "z": 212.0,
+      "r": 30.0,
+      "h": 10.0
+    },
+    {
+      "id": "caldera",
+      "name": "Ember Caldera",
+      "x": 256.0,
+      "z": -216.0,
+      "r": 54.0,
+      "h": 18.0
+    },
+    {
+      "id": "hollow",
+      "name": "Crystal Hollow",
+      "x": 300.0,
+      "z": 88.0,
+      "r": 30.0,
+      "h": 14.0
+    },
+    {
+      "id": "tower",
+      "name": "Old Watchtower",
+      "x": -144.0,
+      "z": -56.0,
+      "r": 20.0,
+      "h": 12.0
+    },
+    {
+      "id": "lake",
+      "name": "Mirror Lake",
+      "x": 128.0,
+      "z": 216.0,
+      "r": 92.0,
+      "h": 6.0
+    }
+  ]
+}

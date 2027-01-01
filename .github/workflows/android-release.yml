@@ -120,16 +120,16 @@ jobs:
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs build/wildlands.apk
           ls -la build/
 
-      - name: Publish release v1.2.2 with APK
+      - name: Publish release v1.3.0 with APK
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          if ! gh release view v1.2.2 --repo "${{ github.repository }}" > /dev/null 2>&1; then
-            gh release create v1.2.2 --repo "${{ github.repository }}" --title "Wildlands: Ember Valley v1.2.2" --notes "v1.2.2 emergency revert: procedural skinned characters removed; player, enemies and wildlife use solid models. Controls, camera, missions, currency and shop unchanged."
+          if ! gh release view v1.3.0 --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            gh release create v1.3.0 --repo "${{ github.repository }}" --title "Wildlands: Ember Valley v1.3.0" --notes "v1.3.0: 4x world, tap-to-move, auto-attack, closer locked isometric camera, minimap with enemies/objective, ground loot, bottom-right skills. Rigid characters, missions, shop, currency and HUD unchanged."
           fi
-          gh release upload v1.2.2 build/wildlands.apk --clobber --repo "${{ github.repository }}"
+          gh release upload v1.3.0 build/wildlands.apk --clobber --repo "${{ github.repository }}"
 
       - name: Render screenshots with software Vulkan and Xvfb
         timeout-minutes: 5
