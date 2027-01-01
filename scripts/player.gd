@@ -1,2 +1,1 @@
-class_name Player
-extends Node3D
+PLACEHOLDER_FIX
