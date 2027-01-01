@@ -170,7 +170,7 @@ func loco_humanoid(sw: float, t: float) -> Dictionary:
 	if tot <= 0.0:
 		wi = 1.0
 		tot = 1.0
-	return mix3(_h_idle(t), _h_walk(p), _h_run(t), wi / tot, ww / tot, wr / tot)
+	return mix3(_h_idle(t), _h_walk(t), _h_run(t), wi / tot, ww / tot, wr / tot)
 
 
 func _h_idle(t: float) -> Dictionary:
@@ -243,7 +243,7 @@ func loco_quadruped(sw: float, t: float) -> Dictionary:
 	if tot <= 0.0:
 		wi = 1.0
 		tot = 1.0
-	return mix3(_q_idle(t), _q_walk(p), _q_run(t), wi / tot, ww / tot, wr / tot)
+	return mix3(_q_idle(t), _q_walk(t), _q_run(t), wi / tot, ww / tot, wr / tot)
 
 
 func _q_idle(t: float) -> Dictionary:
