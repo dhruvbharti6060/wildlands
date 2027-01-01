@@ -22,8 +22,9 @@ jobs:
       - name: Generate game assets (terrain, textures, audio)
         timeout-minutes: 5
         run: |
-          python3 tools/gen_assets.py
-          python3 tools/gen_extra_textures.py
+          python3 tools/gen_assets.py > /tmp/gen_assets.log 2>&1
+          python3 tools/gen_extra_textures.py >> /tmp/gen_assets.log 2>&1
+          tail -5 /tmp/gen_assets.log
 
       - name: Install Java 17
         timeout-minutes: 3
@@ -89,7 +90,8 @@ jobs:
         timeout-minutes: 3
         run: |
           set -e
-          timeout 240 "$GODOT" --headless --path . --import
+          timeout 240 "$GODOT" --headless --path . --import > /tmp/import.log 2>&1
+          tail -20 /tmp/import.log
 
       - name: Run headless self-test
         timeout-minutes: 4
@@ -118,16 +120,16 @@ jobs:
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs build/wildlands.apk
           ls -la build/
 
-      - name: Publish release v1.2.1 with APK
+      - name: Publish release v1.2.2 with APK
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          if ! gh release view v1.2.1 --repo "${{ github.repository }}" > /dev/null 2>&1; then
-            gh release create v1.2.1 --repo "${{ github.repository }}" --title "Wildlands: Ember Valley v1.2.1" --notes "v1.2.1 hotfix: skinned meshes no longer cast shadows (fixes Android crash with directional shadows, godot #90459). Character builds wrapped in safe fallbacks; headless self-test now boots all character types. Controls, camera, missions, currency and shop unchanged."
+          if ! gh release view v1.2.2 --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            gh release create v1.2.2 --repo "${{ github.repository }}" --title "Wildlands: Ember Valley v1.2.2" --notes "v1.2.2 emergency revert: procedural skinned characters removed; player, enemies and wildlife use solid models. Controls, camera, missions, currency and shop unchanged."
           fi
-          gh release upload v1.2.1 build/wildlands.apk --clobber --repo "${{ github.repository }}"
+          gh release upload v1.2.2 build/wildlands.apk --clobber --repo "${{ github.repository }}"
 
       - name: Render screenshots with software Vulkan and Xvfb
         timeout-minutes: 5
