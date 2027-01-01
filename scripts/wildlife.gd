@@ -203,7 +203,7 @@ func _update_ground_creature(c: Dictionary, dt: float, p: Player) -> void:
 		body2.rotation.x = 0.0 if not moving else -0.15
 
 
-func _creature_move(c: Dictionary, dir: Vector3, speed: float, dt: float) -> void:
+func _creature_move(c: Dictionary, dt: float, p: Player) -> void:
 	var node: Node3D = c["node"]
 	var vel: Vector3 = c["vel"]
 	vel.x = move_toward(vel.x, dir.x * speed, 18.0 * dt)
