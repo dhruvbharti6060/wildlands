@@ -705,12 +705,29 @@ func _run_self_test() -> void:
 	for k in ["wolf", "wraith", "sentinel"]:
 		var e := _spawn_enemy(k, Vector2(player.position.x + 8.0, player.position.z + 2.0), "add")
 		e.spawn_t = 0.01
-	await _wait(2.0)
+	await _wait(3.0)
+	var player_rig_ok := player.rig != null
+	var animal_rig_ok := true
+	var deer_n := 0
+	var rabbit_n := 0
+	for c in wildlife.creatures:
+		if c["kind"] == "deer":
+			deer_n += 1
+		elif c["kind"] == "rabbit":
+			rabbit_n += 1
+		if c["kind"] in ["deer", "rabbit"]:
+			if c.get("rig") == null or not is_instance_valid(c["rig"]):
+				animal_rig_ok = false
 	var rig_ok := true
 	for e in enemies:
-		if is_instance_valid(e) and e.rig == null and (e.kind in ["gloomling","wolf","wraith","sentinel","hollow_warden"]):
+		if is_instance_valid(e) and e.rig == null and (e.kind in ["gloomling", "wolf", "wraith", "sentinel", "hollow_warden"]):
 			rig_ok = false
-	print("TEST rigs_ok=", rig_ok, " enemies=", enemies.size(), " wildlife=", wildlife.creatures.size())
+	print("TEST rigs_ok=", rig_ok, " player_rig=", player_rig_ok, " animal_rigs_ok=", animal_rig_ok, " deer=", deer_n, " rabbits=", rabbit_n, " enemies=", enemies.size(), " wildlife=", wildlife.creatures.size())
+	if not (player_rig_ok and rig_ok and animal_rig_ok):
+		push_error("TEST FAILED: a character rig failed to build")
+		get_tree().quit(1)
+		return
 	player.refresh_stats(true)
+	print("TEST OK")
 	print("TEST DONE step=", Game.main_step)
 	get_tree().quit()
