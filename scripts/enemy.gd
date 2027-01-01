@@ -379,7 +379,43 @@ func _set_aggro() -> void:
 	_update_bar()
 
 
-take_damage_placeholder
+func take_damage(amount: float, from_pos: Vector3, heavy := false) -> void:
+	if not alive:
+		return
+	_set_aggro()
+	var dealt := amount
+	if stagger_t > 0.0:
+		dealt *= 1.25
+	hp -= dealt
+	hit_flash = 1.0
+	var d := position - from_pos
+	d.y = 0
+	if d.length() > 0.01 and kind != "hollow_warden" and kind != "sentinel":
+		vel += d.normalized() * (2.6 if not heavy else 5.5)
+		if kind == "wolf" or kind == "wraith":
+			vel += d.normalized() * 1.5
+	Game.fx.floating_text(position + Vector3(0, height_f + 0.3, 0), str(int(round(dealt))), Color(1.0, 0.9, 0.55) if not heavy else Color(1.0, 0.7, 0.3), 44 if not heavy else 54)
+	Game.fx.burst(position + Vector3(0, height_f * 0.55, 0), "spark", Color(0.78, 0.45, 1.0), 8 if not heavy else 14, 4.5, 0.4, 0.14)
+	Game.fx.burst(position + Vector3(0, height_f * 0.55, 0), "smoke", Color(0.22, 0.14, 0.32), 4, 1.6, 0.7, 0.45)
+	poise_hits += 1
+	var poise_need := 3
+	if kind == "sentinel":
+		poise_need = 5
+	elif kind == "hollow_warden":
+		poise_need = 9
+	elif kind == "gloomling":
+		poise_need = 2
+	if poise_hits >= poise_need and kind != "gloomling":
+		poise_hits = 0
+		stagger_t = 1.0 if kind != "hollow_warden" else 1.4
+		state = "stagger"
+		state_t = 0.0
+		Game.fx.floating_text(position + Vector3(0, height_f + 0.9, 0), "STAGGERED", Color(0.8, 0.9, 1.0), 34)
+	_update_bar()
+	if hp <= 0.0:
+		_die()
+	elif kind == "hollow_warden" and not phase_roared:
+		pass
 
 
 func _die() -> void:
