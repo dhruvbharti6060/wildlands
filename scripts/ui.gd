@@ -1,364 +1,469 @@
-extends "res://scripts/ui_core.gd"
+class_name UI
+extends "res://scripts/ui_panels.gd"
+
+# ------------------------------------------------------------ death / end
+func _build_death() -> void:
+	death_panel = _panel(Color(0.08, 0.03, 0.04, 0.92), Color(1.0, 0.45, 0.35, 0.5), 20)
+	death_panel.anchor_left = 0.5
+	death_panel.anchor_top = 0.5
+	death_panel.anchor_right = 0.5
+	death_panel.anchor_bottom = 0.5
+	death_panel.offset_left = -300
+	death_panel.offset_right = 300
+	death_panel.offset_top = -140
+	death_panel.offset_bottom = 140
+	root.add_child(death_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	death_panel.add_child(v)
+	var t := _label("THE GLOOM TOOK YOU", 36, Color(1.0, 0.55, 0.45))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var s := _label("The last campfire you rested at still burns. Rise again, Wayfinder.", 19, Color(0.92, 0.88, 0.84))
+	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(s)
+	var b := _button("Rise Again", func(): Game.main.respawn_player(), 24, Vector2(300, 60), true)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(b)
 
 
-func _ready() -> void:
-	root = Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(root)
-	# background color rect
-	bg = ColorRect.new()
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.02, 0.03, 0.05, 0.0)
-	root.add_child(bg)
-	# top-left stats
-	stats_bar = VBoxContainer.new()
-	stats_bar.offset_left = 12
-	stats_bar.offset_top = 12
-	stats_bar.custom_minimum_size = Vector2(220, 0)
-	root.add_child(stats_bar)
-	hp_bar = _bar("HP", Color(0.85, 0.25, 0.22))
-	stats_bar.add_child(hp_bar)
-	stamina_bar = _bar("ST", Color(0.25, 0.75, 0.40))
-	stats_bar.add_child(stamina_bar)
-	focus_bar = _bar("FO", Color(0.45, 0.65, 1.0))
-	stats_bar.add_child(focus_bar)
-	# minimap top right
-	minimap = Control.new()
-	minimap.custom_minimum_size = Vector2(170, 170)
-	minimap.anchor_left = 1.0
-	minimap.anchor_right = 1.0
-	minimap.anchor_top = 0.0
-	minimap.anchor_bottom = 0.0
-	minimap.offset_left = -200
-	minimap.offset_top = 12
-	minimap.offset_right = -30
-	minimap.offset_bottom = 182
-	root.add_child(minimap)
-	minimap_draw = MinimapDraw.new()
-	minimap_draw.ui = self
-	minimap_draw.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	minimap.add_child(minimap_draw)
-	# objective label under minimap
-	obj_label = _label("", 16, Color(1, 0.85, 0.5))
-	obj_label.anchor_left = 1.0
-	obj_label.anchor_right = 1.0
-	obj_label.anchor_top = 0.0
-	obj_label.anchor_bottom = 0.0
-	obj_label.offset_left = -460
-	obj_label.offset_top = 186
-	obj_label.offset_right = -30
-	root.add_child(obj_label)
-	# toast container top center
-	toast_box = VBoxContainer.new()
-	toast_box.anchor_left = 0.5
-	toast_box.anchor_right = 0.5
-	toast_box.anchor_top = 0.0
-	toast_box.anchor_bottom = 0.0
-	toast_box.offset_left = -260
-	toast_box.offset_top = 18
-	toast_box.offset_right = 260
-	toast_box.offset_bottom = 120
-	toast_box.alignment = BoxContainer.ALIGNMENT_BEGIN
-	root.add_child(toast_box)
-	# title screen (full rect overlay)
-	title_screen = Control.new()
-	title_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(title_screen)
-	title_bg = ColorRect.new()
-	title_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	title_bg.color = Color(0.02, 0.03, 0.06, 1.0)
-	title_screen.add_child(title_bg)
-	var title_v := VBoxContainer.new()
-	title_v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	title_v.alignment = BoxContainer.ALIGNMENT_CENTER
-	title_screen.add_child(title_v)
-	var title_lbl := _label("WILDLANDS", 88, Color(1.0, 0.78, 0.42))
-	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_v.add_child(title_lbl)
-	var sub_lbl := _label("Ember Valley  ·  v1.3.0", 24, Color(0.8, 0.84, 0.9))
-	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_v.add_child(sub_lbl)
-	var btn_row := HBoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_row.add_theme_constant_override("separation", 18)
-	title_v.add_child(btn_row)
-	btn_row.add_child(_button("Begin Journey", func():
-		title_shown = false
-		title_screen.visible = false
-		Game.main.start_game(), 26, Vector2(260, 64), true))
-	btn_row.add_child(_button("Settings", func():
-		title_shown = true
-		open_settings(), 22, Vector2(160, 56)))
-	btn_row.add_child(_button("Credits", func():
-		title_shown = true
-		show_dialogue("Credits", "Wildlands — a hand-crafted 3D adventure.\n\nArt, code and design: Dhruv Bharti.\nAudio: CC0 samples.\nBuilt with Godot 4.3.", Callable(), "", Callable()), 22, Vector2(160, 56)))
-	# HUD bottom
-	bottom_bar = HBoxContainer.new()
-	bottom_bar.anchor_left = 0.5
-	bottom_bar.anchor_right = 0.5
-	bottom_bar.anchor_top = 1.0
-	bottom_bar.anchor_bottom = 1.0
-	bottom_bar.offset_left = -460
-	bottom_bar.offset_top = -118
-	bottom_bar.offset_right = 460
-	bottom_bar.offset_bottom = -18
-	bottom_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	bottom_bar.add_theme_constant_override("separation", 14)
-	root.add_child(bottom_bar)
-	# skill buttons bottom-right
-	skill_row = HBoxContainer.new()
-	skill_row.anchor_left = 1.0
-	skill_row.anchor_right = 1.0
-	skill_row.anchor_top = 1.0
-	skill_row.anchor_bottom = 1.0
-	skill_row.offset_left = -420
-	skill_row.offset_top = -118
-	skill_row.offset_right = -20
-	skill_row.offset_bottom = -18
-	skill_row.alignment = BoxContainer.ALIGNMENT_END
-	skill_row.add_theme_constant_override("separation", 10)
-	root.add_child(skill_row)
-	for sk in [["Attack", Color(0.95, 0.4, 0.35), func(): player.press_attack()], ["Roll", Color(0.35, 0.75, 0.95), func(): player.press_roll()], ["Bolt", Color(0.6, 0.5, 1.0), func(): player.press_bolt()], ["Nova", Color(1.0, 0.6, 0.25), func(): player.press_nova()], ["Heal", Color(0.45, 1.0, 0.55), func(): player.press_heal()]]:
-		var b := _button(sk[0], sk[2], 16, Vector2(86, 72))
-		b.modulate = sk[1]
-		skill_row.add_child(b)
-	# move control (joystick or tap)
-	move_control = Control.new()
-	move_control.custom_minimum_size = Vector2(180, 180)
-	move_control.anchor_left = 0.0
-	move_control.anchor_top = 1.0
-	move_control.anchor_bottom = 1.0
-	move_control.offset_left = 18
-	move_control.offset_top = -200
-	move_control.offset_right = 198
-	move_control.offset_bottom = -20
-	root.add_child(move_control)
-	joystick = _joystick()
-	move_control.add_child(joystick)
-	# tap-to-move layer (full screen, transparent)
-	tap_layer = Control.new()
-	tap_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tap_layer.mouse_filter = Control.MOUSE_FILTER_PASS
-	root.add_child(tap_layer)
-	# pause button
-	pause_btn = _button("II", func(): toggle_pause(), 20, Vector2(52, 44))
-	pause_btn.anchor_left = 1.0
-	pause_btn.anchor_right = 1.0
-	pause_btn.anchor_top = 0.0
-	pause_btn.anchor_bottom = 0.0
-	pause_btn.offset_left = -86
-	pause_btn.offset_top = 12
-	pause_btn.offset_right = -30
-	root.add_child(pause_btn)
-	# modal overlay
-	_build_modal()
-	# connect game signals
-	Game.toast.connect(_on_toast)
-	Game.changed.connect(_refresh_stats)
-	# load world reference
-	if Game.main != null:
-		player = Game.main.player
-		world = Game.main.world
+func show_death() -> void:
+	death_panel.visible = true
+
+
+func hide_death() -> void:
+	death_panel.visible = false
+
+
+func _build_ending() -> void:
+	ending_panel = _panel(Color(0.035, 0.05, 0.075, 0.95), Color(1.0, 0.8, 0.5, 0.45), 22)
+	ending_panel.anchor_left = 0.5
+	ending_panel.anchor_top = 0.5
+	ending_panel.anchor_right = 0.5
+	ending_panel.anchor_bottom = 0.5
+	ending_panel.offset_left = -360
+	ending_panel.offset_right = 360
+	ending_panel.offset_top = -270
+	ending_panel.offset_bottom = 270
+	root.add_child(ending_panel)
+
+
+func show_ending() -> void:
+	for c in ending_panel.get_children():
+		c.queue_free()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	ending_panel.add_child(v)
+	var t := _label("DAWN RETURNS", 46, Color(1.0, 0.88, 0.6))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var sub := _label("Five beacons burn. The Hollow Warden is dust, and the Ember Covenant is fulfilled.", 20, Color(0.93, 0.9, 0.84))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(sub)
+	var mins := int(Game.play_seconds) / 60
+	var secs := int(Game.play_seconds) % 60
+	var stat_text := "Time  %d:%02d\nDays in the valley  %d\nGloom defeated  %d\nChests opened  %d\nAether Crystals  %d/%d\nDeaths  %d" % [mins, secs, Game.day, int(Game.stats.get("kills", 0)), int(Game.stats.get("chests", 0)), Game.crystals.size(), Game.crystals_total(), int(Game.stats.get("deaths", 0))]
+	var st := _label(stat_text, 21, Color(0.94, 0.92, 0.86))
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(st)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	row.add_child(_button("Keep Exploring", func():
+		ending_panel.visible = false
+		get_tree().paused = false, 22, Vector2(240, 56), true))
+	row.add_child(_button("Return to Title", func():
+		ending_panel.visible = false
+		get_tree().paused = false
+		Game.main.quit_to_title(), 22, Vector2(240, 56)))
+	ending_panel.visible = true
+	get_tree().paused = true
+
+
+# ---------------------------------------------------------------- toasts
+func toast(text: String, kind := "info") -> void:
+	if toast_box == null:
+		return
+	var col := Color(1.0, 0.92, 0.75)
+	var icon := "*"
+	match kind:
+		"reward":
+			col = Color(1.0, 0.85, 0.42)
+			icon = "+"
+		"quest":
+			col = Color(0.62, 0.9, 1.0)
+			icon = "!"
+		"warn":
+			col = Color(1.0, 0.6, 0.45)
+			icon = "!"
+	var p := _panel(Color(0.03, 0.045, 0.07, 0.72), Color(col.r, col.g, col.b, 0.35), 10)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var l := _label("%s  %s" % [icon, text], 18, col)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(l)
+	toast_box.add_child(p)
+	while toast_box.get_child_count() > 4:
+		var old := toast_box.get_child(0)
+		if old.has_meta("toast_tween"):
+			var ot = old.get_meta("toast_tween")
+			if ot != null and (ot is Tween) and ot.is_valid():
+				ot.kill()
+		toast_box.remove_child(old)
+		old.queue_free()
+	p.modulate.a = 0.0
+	var tw := create_tween()
+	p.set_meta("toast_tween", tw)
+	tw.tween_property(p, "modulate:a", 1.0, 0.18)
+	tw.tween_interval(3.2)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
+
+
+func quest_complete(title: String, subtitle: String) -> void:
+	Game.audio.play_sfx("sfx_quest", -2.0)
+	show_banner(title, subtitle, Color(1.0, 0.86, 0.5))
+
+
+func show_banner(title: String, subtitle := "", color := Color(1.0, 0.9, 0.66)) -> void:
+	if banner_root == null:
+		return
+	banner_title.text = title
+	banner_title.add_theme_color_override("font_color", color)
+	banner_sub.text = subtitle
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+	banner_root.modulate.a = 0.0
+	_banner_tween = create_tween()
+	_banner_tween.tween_property(banner_root, "modulate:a", 1.0, 0.35)
+	_banner_tween.tween_interval(2.6)
+	_banner_tween.tween_property(banner_root, "modulate:a", 0.0, 0.7)
+
+
+func set_boss_bar(frac: float, visible_now: bool, name_text := "THE HOLLOW WARDEN") -> void:
+	if boss_root == null:
+		return
+	boss_root.visible = visible_now
+	if visible_now:
+		boss_name.text = name_text
+		boss_fill.size.x = maxf(2.0, 596.0 * clampf(frac, 0.0, 1.0))
+
+
+func set_prompt(text: String, can_use := true) -> void:
+	if lbl_prompt == null:
+		return
+	lbl_prompt.text = text
+	btn_interact.visible = text != "" and can_use
+	btn_interact.enabled = text != "" and can_use
+
+
+# ------------------------------------------------------------- processing
+func player_bearing() -> float:
+	if player == null:
+		return 0.0
+	return -player.cam_yaw
+
+
+func _on_changed() -> void:
+	pass
 
 
 func _process(delta: float) -> void:
-	if player == null and Game.main != null:
-		player = Game.main.player
-		world = Game.main.world
-	if player == null:
+	if not hud.visible:
 		return
-	# minimap update
-	if minimap_draw != null:
-		minimap_draw.queue_redraw()
-	# tap-to-move handling
-	if Game.settings.get("move_mode", "tap") == "tap":
-		joystick.visible = false
-		move_control.visible = false
+	var p: Player = player
+	if p == null:
+		return
+	# bars
+	hp_bar.max_value = Game.max_hp()
+	hp_bar.value = p.hp
+	st_bar.max_value = Game.max_stamina()
+	st_bar.value = p.stamina
+	fo_bar.max_value = Game.max_focus()
+	fo_bar.value = p.focus
+	lbl_hp.text = "%d" % int(ceil(p.hp))
+	lbl_coins.text = "Coins %d" % Game.coins
+	lbl_star.text = "Star %d" % Game.starstone
+	lbl_ess.text = "Essence %d" % Game.essence
+	lbl_tonic.text = "Tonic %d/%d" % [Game.tonic_count, Game.tonic_max()]
+	lbl_crystal.text = "Crystal %d/%d" % [Game.crystals.size(), Game.crystals_total()]
+	# clock
+	var hours := fposmod(Game.main.sky.time_of_day * 24.0, 24.0)
+	var hh := int(hours)
+	var mm := int((hours - hh) * 60.0)
+	var wn: String = SkyEnv.WEATHER[Game.main.sky.weather]["label"]
+	lbl_clock.text = "Day %d  ·  %02d:%02d  ·  %s" % [Game.main.sky.day, hh, mm, wn]
+	# buttons enable state
+	btn_bolt.enabled = p.focus >= 15.0
+	btn_nova.enabled = p.focus >= 35.0
+	btn_heal.enabled = Game.tonic_count > 0
+	btn_heal.sub = "F · %d" % Game.tonic_count
+	btn_bolt.cooldown = clampf(p.bolt_cd / 0.45, 0.0, 1.0)
+	btn_nova.cooldown = clampf(p.nova_cd / 1.6, 0.0, 1.0)
+	btn_attack.cooldown = clampf(p.attack_cd / 0.4, 0.0, 1.0)
+	btn_roll.cooldown = clampf(p.roll_cd / 0.7, 0.0, 1.0)
+	# vignette: hurt + low hp
+	var vig := clampf(p.hurt_flash, 0.0, 1.0) * 0.42
+	if p.hp < Game.max_hp() * 0.3 and p.alive:
+		vig = maxf(vig, 0.16 + 0.08 * sin(Time.get_ticks_msec() * 0.005))
+	vignette.color.a = lerpf(vignette.color.a, vig, clampf(delta * 8.0, 0.0, 1.0))
+	# region label
+	var reg: String = Game.region_name(p.position.x, p.position.z)
+	if reg != current_region:
+		current_region = reg
+		region_label_t = 3.0
+		lbl_region.text = reg
+	if region_label_t > 0.0:
+		region_label_t -= delta
+		lbl_region.modulate.a = clampf(region_label_t, 0.0, 1.0)
+	# hint panel fades after a while
+	_hint_t += delta
+	if _hint_t > 22.0:
+		hint_panel.visible = false
+	# quest tracker refresh (throttle)
+	if int(Time.get_ticks_msec() / 300) != _last_tracker_tick:
+		_last_tracker_tick = int(Time.get_ticks_msec() / 300)
+		_update_tracker()
+	# input vector to player
+	if title_shown or modal_kind != "" or pause_menu.visible or not p.alive:
+		p.set_move(Vector2.ZERO)
+		p.set_sprint(false)
+		joystick.vec = Vector2.ZERO
 	else:
-		joystick.visible = true
-		move_control.visible = true
-	# objective text
-	var mo := Game.main_objective() if Game.main != null else {"text": ""}
-	obj_label.text = str(mo.get("text", ""))
-	# update stats bars
-	_refresh_stats()
-	# auto-attack toggle handled by player
+		var kb := Vector2.ZERO
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+			kb.x -= 1.0
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+			kb.x += 1.0
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+			kb.y += 1.0
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+			kb.y -= 1.0
+		var mv := kb + joystick.vec
+		p.set_move(mv.limit_length(1.0))
+		var sp: bool = Input.is_key_pressed(KEY_SHIFT) or btn_sprint.pressed
+		p.set_sprint(sp)
+		# mouse look with right button
+		if mouse_look:
+			var motion := Input.get_last_mouse_velocity() * 0.0006
+			if motion.length() > 0.0001:
+				p.add_cam_look(motion.x * 60.0 * delta, motion.y * 60.0 * delta)
+	# redraw dynamic controls
+	compass.queue_redraw()
+	minimap_overlay.queue_redraw()
+	joystick.queue_redraw()
+	for b in [btn_attack, btn_jump, btn_roll, btn_sprint, btn_bolt, btn_nova, btn_heal, btn_interact]:
+		b.queue_redraw()
+
+
+var _last_tracker_tick := -1
+
+
+func _update_tracker() -> void:
+	var mo := Game.main_objective()
+	var prog := ""
+	if int(mo["need"]) > 1:
+		prog = "  [%d/%d]" % [mo["have"], mo["need"]]
+	var txt := "[color=#ffb85c][b]MAIN STORY[/b][/color]\n" + str(mo["text"]) + prog
+	lbl_quest.text = txt
+	var st := ""
+	for id in Game.SIDE_ORDER:
+		if Game.side[id] == 1:
+			var s: Dictionary = Game.SIDES[id]
+			var so := Game.side_objective(id)
+			st += "[color=#7fd1ff]- %s[/color]  %d/%d\n" % [s["title"], so["have"], so["need"]]
+	lbl_sides.text = st
+	# compass markers + quest target
+	compass_markers.clear()
+	var p: Player = player
+	if p == null:
+		return
+	var here := Vector2(p.position.x, p.position.z)
+	quest_target_pos = Vector2(99999, 99999)
+	var target_key := ""
+	match mo["type"]:
+		"talk", "hit":
+			target_key = "camp"
+		"light":
+			target_key = str(mo["target"])
+		"kill":
+			target_key = "caldera"
+	if target_key != "":
+		var tp := Game.poi_pos(target_key)
+		quest_target_pos = tp
+		var d := tp - here
+		compass_markers.append({"bearing": atan2(d.x, -d.y), "color": Color(1.0, 0.88, 0.45), "pulse": true})
+	for id in Game.BEACONS:
+		var bp := Game.poi_pos(id)
+		var is_lit: bool = Game.beacons.get(id, false)
+		if is_lit and id == target_key:
+			continue
+		var dd := bp - here
+		compass_markers.append({"bearing": atan2(dd.x, -dd.y), "color": Color(1.0, 0.62, 0.25) if is_lit else Color(0.62, 0.45, 0.9), "pulse": false})
+	var cp := Game.poi_pos("camp") - here
+	compass_markers.append({"bearing": atan2(cp.x, -cp.y), "color": Color(0.45, 0.85, 1.0), "pulse": false})
+
+
+# --------------------------------------------------------- touch / input
+func _viewport_size() -> Vector2:
+	return get_viewport().get_visible_rect().size
+
+
+func _hit_button(pos: Vector2) -> ActionButton:
+	for b in [btn_interact, btn_attack, btn_jump, btn_roll, btn_bolt, btn_nova, btn_heal, btn_sprint]:
+		if b.visible and b.get_global_rect().has_point(pos):
+			return b
+	return null
+
+
+func _press_button(b: ActionButton, down: bool) -> void:
+	var p: Player = player
+	b.pressed = down
+	if not down:
+		if b == btn_sprint and p != null:
+			pass
+		return
+	if p == null or not p.alive:
+		return
+	if not b.enabled and b != btn_attack and b != btn_jump and b != btn_roll:
+		return
+	if b == btn_attack:
+		p.press_attack()
+	elif b == btn_jump:
+		p.press_jump()
+	elif b == btn_roll:
+		p.press_roll()
+	elif b == btn_sprint:
+		pass
+	elif b == btn_bolt:
+		p.press_bolt()
+	elif b == btn_nova:
+		p.press_nova()
+	elif b == btn_heal:
+		p.press_heal()
+	elif b == btn_interact:
+		Game.main.interact_pressed()
 
 
 func _input(event: InputEvent) -> void:
-	if title_shown:
+	if title_shown or modal_kind != "" or pause_menu.visible:
 		return
-	if event is InputEventScreenTouch or event is InputEventMouseButton:
-		if event.pressed:
-			# tap-to-move: if move mode tap and not on UI, set target
-			if Game.settings.get("move_mode", "tap") == "tap":
-				if _is_ui_at(event.position):
-					return
-				if player != null:
-					player.set_move_target_from_screen(event.position)
-	if event is InputEventJoypadMotion:
-		pass
-
-
-func _is_ui_at(pos: Vector2) -> bool:
-	# simple: bottom bar / skill row / minimap / stats
-	if pos.y > get_viewport().get_visible_rect().size.y - 130:
-		return true
-	if pos.x > get_viewport().get_visible_rect().size.x - 210 and pos.y < 200:
-		return true
-	if pos.x < 240 and pos.y < 130:
-		return true
-	return false
-
-
-func _refresh_stats() -> void:
-	if player == null:
+	if not hud.visible:
 		return
-	_set_bar(hp_bar, player.hp, Game.max_hp(), "HP")
-	_set_bar(stamina_bar, player.stamina, Game.max_stamina(), "ST")
-	_set_bar(focus_bar, player.focus, Game.max_focus(), "FO")
+	if event is InputEventScreenTouch:
+		_handle_touch(event.index, event.pressed, event.position)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		_handle_drag(event.index, event.position, event.relative)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and not event.echo:
+			if event.pressed:
+				_handle_touch(1000, true, event.position)
+			else:
+				_handle_touch(1000, false, event.position)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed and player != null:
+			player.cam_dist = clampf(player.cam_dist - 0.5, 3.6, 11.0)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed and player != null:
+			player.cam_dist = clampf(player.cam_dist + 0.5, 3.6, 11.0)
 
 
-func _bar(name: String, color: Color) -> Control:
-	var c := VBoxContainer.new()
-	c.custom_minimum_size = Vector2(200, 0)
-	var lbl := _label(name, 15, color)
-	c.add_child(lbl)
-	var pb := ProgressBar.new()
-	pb.custom_minimum_size = Vector2(200, 18)
-	pb.max_value = 100
-	pb.value = 100
-	pb.modulate = color
-	pb.name = "bar_" + name
-	c.add_child(pb)
-	return c
-
-
-func _set_bar(c: Control, v: float, m: float, name: String) -> void:
-	var pb := c.get_node("bar_" + name) as ProgressBar
-	if pb != null:
-		pb.value = 100.0 * v / maxf(m, 1.0)
-
-
-func _joystick() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(180, 180)
-	var base := ColorRect.new()
-	base.color = Color(0.15, 0.18, 0.22, 0.5)
-	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	c.add_child(base)
-	var knob := ColorRect.new()
-	knob.color = Color(0.85, 0.7, 0.4, 0.8)
-	knob.custom_minimum_size = Vector2(56, 56)
-	knob.position = Vector2(62, 62)
-	c.add_child(knob)
-	c.gui_input.connect(func(ev):
-		if ev is InputEventScreenDrag:
-			var center := Vector2(90, 90)
-			var d := ev.position - center
-			if d.length() > 60:
-				d = d.normalized() * 60
-			knob.position = center - Vector2(28, 28) + d
-			if player != null:
-				player.set_move(d / 60.0)
-		elif ev is InputEventScreenTouch:
-			if not ev.pressed:
-				knob.position = Vector2(62, 62)
-				if player != null:
-					player.set_move(Vector2.ZERO))
-	return c
-
-
-func _label(text: String, size := 18, color := Color(0.92, 0.9, 0.86)) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	return l
-
-
-func _button(text: String, action: Callable, size := 18, min_size := Vector2(140, 48), primary := false) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = min_size
-	b.add_theme_font_size_override("font_size", size)
-	if primary:
-		b.modulate = Color(1.0, 0.85, 0.5)
-	return b
-
-
-func _panel(bg_color: Color, border: Color, radius := 16) -> PanelContainer:
-	var p := PanelContainer.new()
-	var st := StyleBoxFlat.new()
-	st.bg_color = bg_color
-	st.border_color = border
-	st.set_border_width_all(2)
-	st.corner_radius_top_left = radius
-	st.corner_radius_top_right = radius
-	st.corner_radius_bottom_left = radius
-	st.corner_radius_bottom_right = radius
-	p.add_theme_stylebox_override("panel", st)
-	return p
-
-
-func _on_toast(msg: String, kind: String) -> void:
-	var c := Color(0.95, 0.93, 0.88)
-	if kind == "warn":
-		c = Color(1.0, 0.55, 0.45)
-	elif kind == "reward":
-		c = Color(0.6, 1.0, 0.65)
-	var l := _label(msg, 20, c)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast_box.add_child(l)
-	var t := get_tree().create_timer(2.4)
-	t.timeout.connect(func():
-		if is_instance_valid(l):
-			l.queue_free())
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_READY:
-		# attach tap input
-		if tap_layer != null:
-			tap_layer.gui_input.connect(func(ev):
-				if ev is InputEventScreenTouch and ev.pressed:
-					if Game.settings.get("move_mode", "tap") == "tap":
-						if not _is_ui_at(ev.position):
-							if player != null:
-								player.set_move_target_from_screen(ev.position)))
-
-
-# ------------------------------------------------------------------ minimap overlay
-class MinimapDraw:
-	extends Control
-	var ui: Object
-	func _draw() -> void:
-		var size := self.size
-		var center := size * 0.5
-		var scale := 0.05
-		var p: Player = ui.player if ui != null else null
-		if p == null:
+func _handle_touch(index: int, pressed: bool, pos: Vector2) -> void:
+	if pressed:
+		var b := _hit_button(pos)
+		if b != null:
+			touch_roles[index] = "btn"
+			_press_button(b, true)
+			touch_roles["btn_" + str(index)] = b
 			return
-		# background circle
-		draw_circle(center, size.x * 0.46, Color(0.05, 0.08, 0.12, 0.85))
-		# nearby enemies
-		if Game.main != null:
-			for e in Game.main.enemies:
-				if not is_instance_valid(e) or not e.alive:
-					continue
-				var d := e.position - p.position
-				if d.length() > 60.0:
-					continue
-				var pt := center + Vector2(d.x, d.z) * scale
-				draw_circle(pt, 3.0, Color(1.0, 0.3, 0.3, 0.9))
-		# objective marker
-		if Game.main != null:
-			var mo := Game.main_objective()
-			if mo.has("pos"):
-				var od := mo["pos"] - p.position
-				var opt := center + Vector2(od.x, od.z) * scale
-				draw_circle(opt, 5.0, Color(1.0, 0.85, 0.3, 0.95))
-		# hero
-		draw_circle(center, 4.0, Color(0.3, 0.85, 1.0, 1.0))
-		# border
-		draw_arc(center, size.x * 0.46, 0, TAU, 64, Color(0.7, 0.6, 0.4, 0.9), 2.0)
+		# joystick area: bottom-left 45% x, bottom 62% y
+		var vs := _viewport_size()
+		if pos.x < vs.x * 0.45 and pos.y > vs.y * 0.42:
+			touch_roles[index] = "joy"
+			joy_touch = index
+			joy_center = joystick.get_global_rect().get_center()
+			joystick.active = true
+			_update_joy(pos)
+			return
+		# tap-to-move: tapping ground moves the hero
+		if str(Game.settings.get("move_mode", "tap")) == "tap" and player != null and player.alive:
+			player.set_move_target_from_screen(pos)
+			return
+		# Diablo-style fixed camera: touches outside buttons/joystick do nothing
+	else:
+		var role: String = touch_roles.get(index, "")
+		if role == "btn":
+			var b: ActionButton = touch_roles.get("btn_" + str(index))
+			if b != null:
+				b.pressed = false
+			touch_roles.erase("btn_" + str(index))
+		elif role == "joy":
+			joy_touch = -1
+			joystick.active = false
+			joystick.vec = Vector2.ZERO
+			joystick.knob = Vector2.ZERO
+			joystick.queue_redraw()
+		elif role == "look":
+			if look_touch == index:
+				look_touch = -1
+		touch_roles.erase(index)
+
+
+func _handle_drag(index: int, pos: Vector2, rel: Vector2) -> void:
+	var role: String = touch_roles.get(index, "")
+	if role == "joy":
+		_update_joy(pos)
+
+
+func _update_joy(pos: Vector2) -> void:
+	var r := minf(joystick.size.x, joystick.size.y) * 0.5 - 6.0
+	var d := (pos - joy_center) / r
+	joystick.knob = d.limit_length(1.0)
+	# screen Y is down, but movement Y is forward, so flip it (Diablo-style)
+	joystick.vec = Vector2(joystick.knob.x, -joystick.knob.y)
+	joystick.queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k: int = event.keycode
+		if modal_kind != "":
+			if k == KEY_ESCAPE:
+				close_modal()
+			return
+		if pause_menu.visible:
+			if k == KEY_ESCAPE:
+				hide_pause()
+			return
+		if title_shown:
+			return
+		var p: Player = player
+		if p == null or not p.alive:
+			if k == KEY_ESCAPE and death_panel.visible:
+				Game.main.respawn_player()
+			return
+		match k:
+			KEY_J, KEY_ENTER:
+				p.press_attack()
+			KEY_SPACE:
+				p.press_jump()
+			KEY_C, KEY_CTRL:
+				p.press_roll()
+			KEY_Q:
+				p.press_bolt()
+			KEY_R:
+				p.press_nova()
+			KEY_E:
+				Game.main.interact_pressed()
+			KEY_F, KEY_1:
+				p.press_heal()
+			KEY_ESCAPE, KEY_P:
+				show_pause()
+			KEY_TAB, KEY_M:
+				open_map()
+			KEY_K:
+				open_quests()
+		get_viewport().set_input_as_handled()
