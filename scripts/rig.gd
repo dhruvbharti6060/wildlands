@@ -1,210 +1,39 @@
 class_name CharRig
 extends Node3D
-## Skinned, bone-driven character rigs. Meshes are built in code with bone
-## weights (skins), driven by a Skeleton3D. Locomotion poses blend idle, walk
-## and run. Clothing, leather, skin and metal each have their own material.
+## Jointed, rigid character rigs. Each body part is its own MeshInstance3D
+## parented to a Node3D joint. Locomotion poses blend idle, walk and run.
 
-var skel: Skeleton3D
 var mats: Dictionary = {}
 var bone: Dictionary = {}
 var rest: Dictionary = {}
 var root_bone := "hips"
 var kind := ""
 var _prev: Array = []
+var glow: Node3D = null
 
 
-# ------------------------------------------------------------------ skinning
-class SkinBuilder:
-	var st: Dictionary = {}
-
-	func tool(mat: String) -> SurfaceTool:
-		if not st.has(mat):
-			var s := SurfaceTool.new()
-			s.begin(Mesh.PRIMITIVE_TRIANGLES)
-			st[mat] = s
-		return st[mat]
-
-	func _w(ba: int, bb: int, wb: float) -> Array:
-		if bb == ba or wb <= 0.001:
-			return [[ba, 1.0]]
-		return [[ba, 1.0 - wb], [bb, wb]]
-
-	func vert(s: SurfaceTool, p: Vector3, n: Vector3, uv: Vector2, w: Array) -> void:
-		s.set_normal(n)
-		s.set_uv(uv)
-		var b := PackedInt32Array([0, 0, 0, 0])
-		var wt := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
-		for i in mini(w.size(), 4):
-			b[i] = int(w[i][0])
-			wt[i] = float(w[i][1])
-		s.set_bones(b)
-		s.set_weights(wt)
-		s.add_vertex(p)
-
-	func tri(s: SurfaceTool, a: Dictionary, b: Dictionary, c: Dictionary) -> void:
-		var gn: Vector3 = (b["p"] - a["p"]).cross(c["p"] - a["p"])
-		if gn.length() < 1e-12:
-			return
-		gn = gn.normalized()
-		var sn: Vector3 = a["n"] + b["n"] + c["n"]
-		if gn.dot(sn) < 0.0:
-			vert(s, a["p"], a["n"], a["uv"], a["w"])
-			vert(s, c["p"], c["n"], c["uv"], c["w"])
-			vert(s, b["p"], b["n"], b["uv"], b["w"])
-		else:
-			vert(s, a["p"], a["n"], a["uv"], a["w"])
-			vert(s, b["p"], b["n"], b["uv"], b["w"])
-			vert(s, c["p"], c["n"], c["uv"], c["w"])
-
-	func tube(mat: String, a: Vector3, b: Vector3, ra: float, rb: float, ba: int, bb: int, blend := 0.3, sides := 10, squeeze := 1.0, caps := true) -> void:
-		var axis := b - a
-		var h := axis.length()
-		if h < 0.0001:
-			return
-		var dir := axis / h
-		var ref := Vector3.RIGHT if absf(dir.x) < 0.85 else Vector3.BACK
-		var e1 := dir.cross(ref).normalized()
-		var e2 := dir.cross(e1).normalized()
-		var s := tool(mat)
-		var ts := [0.0, 0.4, 0.75, 1.0]
-		var rings: Array = []
-		for t in ts:
-			var c := a + axis * float(t)
-			var r := lerpf(ra, rb, float(t))
-			var wb := 0.0
-			if bb != ba and blend > 0.0:
-				wb = 0.45 * clampf((float(t) - (1.0 - blend)) / blend, 0.0, 1.0)
-			var w := _w(ba, bb, wb)
-			var ring: Array = []
-			for j in sides:
-				var ang := TAU * float(j) / sides
-				var d := e1 * (cos(ang) * squeeze) + e2 * sin(ang)
-				var dn := d
-				if dn.length() < 1e-9:
-					dn = Vector3.UP
-				else:
-					dn = dn.normalized()
-				ring.append({"p": c + d * r, "n": dn, "uv": Vector2(float(j) / sides, float(t)), "w": w})
-			rings.append(ring)
-		for ti in rings.size() - 1:
-			var r0: Array = rings[ti]
-			var r1: Array = rings[ti + 1]
-			for j in sides:
-				var j2 := (j + 1) % sides
-				tri(s, r0[j], r0[j2], r1[j2])
-				tri(s, r0[j], r1[j2], r1[j])
-		if caps:
-			var w0 := _w(ba, bb, 0.0)
-			var w1 := _w(ba, bb, 0.45 if bb != ba else 0.0)
-			var c0 := {"p": a, "n": -dir, "uv": Vector2(0.5, 0.0), "w": w0}
-			var c1 := {"p": b, "n": dir, "uv": Vector2(0.5, 1.0), "w": w1}
-			var r_top: Array = rings[rings.size() - 1]
-			for j in sides:
-				var j2 := (j + 1) % sides
-				tri(s, c0, rings[0][j], rings[0][j2])
-				tri(s, c1, r_top[j], r_top[j2])
-
-	func ball(mat: String, c: Vector3, r: Vector3, b: int, segs := 12, rings := 8, b2 := -1, wb2 := 0.0) -> void:
-		var s := tool(mat)
-		var grid: Array = []
-		for i in rings + 1:
-			var ph := -PI * 0.5 + PI * float(i) / rings
-			var row: Array = []
-			var wb := wb2 * clampf((sin(ph) + 1.0) * 0.5, 0.0, 1.0)
-			var w := _w(b, b2 if b2 >= 0 else b, wb)
-			for j in segs:
-				var th := TAU * float(j) / segs
-				var d := Vector3(cos(ph) * cos(th), sin(ph), cos(ph) * sin(th))
-				var p := c + Vector3(d.x * r.x, d.y * r.y, d.z * r.z)
-				var n := Vector3(d.x / maxf(r.x, 0.001), d.y / maxf(r.y, 0.001), d.z / maxf(r.z, 0.001)).normalized()
-				row.append({"p": p, "n": n, "uv": Vector2(float(j) / segs, float(i) / rings), "w": w})
-			grid.append(row)
-		for i in rings:
-			for j in segs:
-				var j2 := (j + 1) % segs
-				var a: Dictionary = grid[i][j]
-				var bq: Dictionary = grid[i][j2]
-				var cq: Dictionary = grid[i + 1][j2]
-				var dq: Dictionary = grid[i + 1][j]
-				if i > 0:
-					tri(s, a, bq, cq)
-				if i < rings - 1:
-					tri(s, a, cq, dq)
-
-	func box(mat: String, c: Vector3, size: Vector3, b: int, rot := Vector3.ZERO) -> void:
-		var s := tool(mat)
-		var bs := Basis.from_euler(rot)
-		var half := size * 0.5
-		var w := [[b, 1.0]]
-		var pts: Array = []
-		for ix in [-1.0, 1.0]:
-			for iy in [-1.0, 1.0]:
-				for iz in [-1.0, 1.0]:
-					pts.append(c + bs * Vector3(ix * half.x, iy * half.y, iz * half.z))
-		# index = (ix+1)/2 * 4 + (iy+1)/2 * 2 + (iz+1)/2
-		var faces := [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]
-		for f in faces:
-			var p0: Vector3 = pts[f[0]]
-			var p1: Vector3 = pts[f[1]]
-			var p2: Vector3 = pts[f[2]]
-			var p3: Vector3 = pts[f[3]]
-			var n := (p1 - p0).cross(p3 - p0).normalized()
-			var mid := (p0 + p1 + p2 + p3) * 0.25
-			if n.dot(mid - c) < 0.0:
-				n = -n
-			var va := {"p": p0, "n": n, "uv": Vector2(0, 0), "w": w}
-			var vb := {"p": p1, "n": n, "uv": Vector2(1, 0), "w": w}
-			var vc := {"p": p2, "n": n, "uv": Vector2(1, 1), "w": w}
-			var vd := {"p": p3, "n": n, "uv": Vector2(0, 1), "w": w}
-			tri(s, va, vb, vc)
-			tri(s, va, vc, vd)
-
-	func commit(rig: CharRig, matmap: Dictionary) -> void:
-		if rig == null or rig.skel == null:
-			push_error("CharRig.SkinBuilder.commit: rig or skeleton is null")
-			return
-		for key in st.keys():
-			var s: SurfaceTool = st[key]
-			var mesh: ArrayMesh = s.commit()
-			if mesh == null or mesh.get_surface_count() == 0:
-				continue
-			if not matmap.has(key):
-				push_error("CharRig.SkinBuilder.commit: missing material for surface %s" % str(key))
-				continue
-			var mi := MeshInstance3D.new()
-			mi.name = "Mesh_" + str(key)
-			mi.mesh = mesh
-			mi.material_override = matmap[key]
-			# Skinned meshes must not cast shadows: Godot 4.4 mobile/forward+
-			# crashes on Android when a Skeleton3D mesh is in the shadow pass
-			# (godotengine/godot #90459). Keep receiving shadows only.
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			rig.add_child(mi)
-			mi.skeleton = mi.get_path_to(rig.skel)
-
-
-# ------------------------------------------------------------------ skeleton
+# ------------------------------------------------------------------ joints
 static func _add_bones(rig: CharRig, defs: Array) -> void:
-	var skel := Skeleton3D.new()
-	skel.name = "Skeleton3D"
-	rig.add_child(skel)
-	rig.skel = skel
 	for d in defs:
-		var idx := skel.add_bone(str(d[0]))
-		rig.bone[str(d[0])] = idx
+		var j := Node3D.new()
+		j.name = str(d[0])
+		rig.bone[str(d[0])] = j
 		rig.rest[str(d[0])] = d[2]
 	for d in defs:
-		var idx: int = rig.bone[str(d[0])]
-		if str(d[1]) != "":
-			skel.set_bone_parent(idx, int(rig.bone[str(d[1])]))
-		skel.set_bone_rest(idx, Transform3D(Basis(), d[2]))
-	skel.reset_bone_poses()
+		var j: Node3D = rig.bone[str(d[0])]
+		var parent_name := str(d[1])
+		if parent_name != "":
+			var parent: Node3D = rig.bone[parent_name]
+			parent.add_child(j)
+			j.position = (d[2] as Vector3) - (rig.rest[parent_name] as Vector3)
+		else:
+			rig.add_child(j)
+			j.position = d[2]
 
 
-func attach(bone_name: String, offset := Vector3.ZERO) -> BoneAttachment3D:
-	var a := BoneAttachment3D.new()
-	a.bone_name = bone_name
-	skel.add_child(a)
+func attach(bone_name: String, offset := Vector3.ZERO) -> Node3D:
+	var a := Node3D.new()
+	bone[bone_name].add_child(a)
 	a.position = offset
 	return a
 
@@ -213,16 +42,16 @@ func attach(bone_name: String, offset := Vector3.ZERO) -> BoneAttachment3D:
 func apply(pose: Dictionary) -> void:
 	for k in _prev:
 		if k == "_root":
-			skel.set_bone_pose_position(int(bone[root_bone]), rest[root_bone])
+			bone[root_bone].position = rest[root_bone]
 		elif bone.has(k):
-			skel.set_bone_pose_rotation(int(bone[k]), Quaternion.IDENTITY)
+			bone[k].rotation = Vector3.ZERO
 	_prev = pose.keys()
 	for k in pose:
 		var v: Vector3 = pose[k]
 		if k == "_root":
-			skel.set_bone_pose_position(int(bone[root_bone]), rest[root_bone] + v)
+			bone[root_bone].position = rest[root_bone] + v
 		elif bone.has(k):
-			skel.set_bone_pose_rotation(int(bone[k]), Quaternion.from_euler(v))
+			bone[k].rotation = v
 
 
 static func mix3(a: Dictionary, b: Dictionary, c: Dictionary, wa: float, wb: float, wc: float) -> Dictionary:
@@ -244,7 +73,95 @@ static func add_pose(p: Dictionary, k: String, v: Vector3, w := 1.0) -> void:
 	p[k] = cur * (1.0 - w) + v * w
 
 
-# ---------------------------------------------------------- humanoid poses
+# ------------------------------------------------------------------ rigid builder
+class SkinBuilder:
+	var rig: CharRig
+
+	func _init(p_rig: CharRig) -> void:
+		rig = p_rig
+
+	func _node(j) -> Node3D:
+		if j is Node3D:
+			return j
+		if j is String and rig.bone.has(j):
+			return rig.bone[j]
+		return rig
+
+	func _rest(j) -> Vector3:
+		if j is String and rig.rest.has(j):
+			return rig.rest[j]
+		if j is Node3D:
+			for k in rig.bone:
+				if rig.bone[k] == j:
+					return rig.rest[k]
+		return Vector3.ZERO
+
+	func tube(mat: String, a: Vector3, b: Vector3, ra: float, rb: float, ba, bb, blend := 0.3, sides := 10, squeeze := 1.0, caps := true) -> void:
+		var parent: Node3D = _node(ba)
+		var parent_rest: Vector3 = _rest(ba)
+		var axis := b - a
+		var h := axis.length()
+		if h < 0.0001:
+			return
+		var dir := axis / h
+		var mid := (a + b) * 0.5
+		var mi := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = ra
+		mesh.bottom_radius = rb
+		mesh.height = h
+		mesh.radial_segments = sides
+		mi.mesh = mesh
+		mi.material_override = rig.mats.get(mat, null)
+		mi.position = mid - parent_rest
+		var basis := Basis()
+		basis.y = dir
+		var x := dir.cross(Vector3.UP)
+		if x.length() < 0.001:
+			x = dir.cross(Vector3.RIGHT)
+		x = x.normalized()
+		basis.x = x
+		basis.z = x.cross(dir).normalized()
+		mi.basis = basis
+		if squeeze != 1.0:
+			mi.scale = Vector3(squeeze, 1.0, squeeze)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+
+	func ball(mat: String, c: Vector3, r: Vector3, b, segs := 12, rings := 8, b2 := -1, wb2 := 0.0) -> void:
+		var parent: Node3D = _node(b)
+		var parent_rest: Vector3 = _rest(b)
+		var mi := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = 1.0
+		mesh.height = 2.0
+		mesh.radial_segments = segs
+		mesh.rings = rings
+		mi.mesh = mesh
+		mi.material_override = rig.mats.get(mat, null)
+		mi.position = c - parent_rest
+		mi.scale = r
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+
+	func box(mat: String, c: Vector3, size: Vector3, b, rot := Vector3.ZERO) -> void:
+		var parent: Node3D = _node(b)
+		var parent_rest: Vector3 = _rest(b)
+		var mi := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		mi.mesh = mesh
+		mi.material_override = rig.mats.get(mat, null)
+		mi.position = c - parent_rest
+		mi.rotation = rot
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+
+	func commit(rig: CharRig, matmap: Dictionary) -> void:
+		pass
+
+
+# ------------------------------------------------------------------ humanoid poses
 func loco_humanoid(sw: float, t: float) -> Dictionary:
 	var wi := clampf(1.0 - sw / 0.30, 0.0, 1.0)
 	var wr := clampf((sw - 0.55) / 0.70, 0.0, 1.0)
@@ -253,7 +170,7 @@ func loco_humanoid(sw: float, t: float) -> Dictionary:
 	if tot <= 0.0:
 		wi = 1.0
 		tot = 1.0
-	return mix3(_h_idle(t), _h_walk(t), _h_run(t), wi / tot, ww / tot, wr / tot)
+	return mix3(_h_idle(t), _h_walk(p), _h_run(t), wi / tot, ww / tot, wr / tot)
 
 
 func _h_idle(t: float) -> Dictionary:
@@ -317,7 +234,7 @@ func _h_run(t: float) -> Dictionary:
 	}
 
 
-# --------------------------------------------------------- quadruped poses
+# ------------------------------------------------------------------ quadruped poses
 func loco_quadruped(sw: float, t: float) -> Dictionary:
 	var wi := clampf(1.0 - sw / 0.28, 0.0, 1.0)
 	var wr := clampf((sw - 0.55) / 0.70, 0.0, 1.0)
@@ -326,7 +243,7 @@ func loco_quadruped(sw: float, t: float) -> Dictionary:
 	if tot <= 0.0:
 		wi = 1.0
 		tot = 1.0
-	return mix3(_q_idle(t), _q_walk(t), _q_run(t), wi / tot, ww / tot, wr / tot)
+	return mix3(_q_idle(t), _q_walk(p), _q_run(t), wi / tot, ww / tot, wr / tot)
 
 
 func _q_idle(t: float) -> Dictionary:
