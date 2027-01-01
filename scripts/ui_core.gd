@@ -39,7 +39,7 @@ func _ready() -> void:
 	pass
 
 
-# ------------------------------------------------------------------ helpers
+# ---------- helpers
 func _bar(name: String, color: Color) -> Control:
 	return null
 
