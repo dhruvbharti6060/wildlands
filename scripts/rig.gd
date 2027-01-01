@@ -79,11 +79,11 @@ class SkinBuilder:
 			for j in sides:
 				var ang := TAU * float(j) / sides
 				var d := e1 * (cos(ang) * squeeze) + e2 * sin(ang)
-			var dn := d
-			if dn.length() < 1e-9:
-				dn = Vector3.UP
-			else:
-				dn = dn.normalized()
+				var dn := d
+				if dn.length() < 1e-9:
+					dn = Vector3.UP
+				else:
+					dn = dn.normalized()
 				ring.append({"p": c + d * r, "n": dn, "uv": Vector2(float(j) / sides, float(t)), "w": w})
 			rings.append(ring)
 		for ti in rings.size() - 1:
