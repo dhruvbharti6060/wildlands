@@ -164,7 +164,10 @@ class SkinBuilder:
 			mi.name = "Mesh_" + str(key)
 			mi.mesh = mesh
 			mi.material_override = matmap[key]
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			# Skinned meshes must not cast shadows: Godot 4.4 mobile/forward+
+			# crashes on Android when a Skeleton3D mesh is in the shadow pass
+			# (godotengine/godot #90459). Keep receiving shadows only.
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			rig.add_child(mi)
 			mi.skeleton = mi.get_path_to(rig.skel)
 
