@@ -129,7 +129,7 @@ func refresh_stats(full: bool) -> void:
 # ------------------------------------------------------------------ rig
 func _build_rig() -> void:
 	rig = CharModels.build_humanoid(CharModels.player_cfg())
-	if rig == null:
+	if rig == null or rig.skel == null:
 		push_error("Player: skinned rig failed, using simple body")
 		body = Node3D.new()
 		body.name = "Body"
@@ -139,31 +139,40 @@ func _build_rig() -> void:
 	add_child(rig)
 	body = rig
 	# belt lantern on the chest bone
-	var lb := rig.attach("chest", Vector3(-0.30, -0.245, 0.035))
-	lantern_orb = Kit.add_sphere(lb, 0.055, Vector3.ZERO, Kit.mat(Color(1.0, 0.8, 0.45), 0.3, 0.0, Color(1.0, 0.68, 0.32), 2.2), Vector3.ONE, 10, 6)
-	lantern_orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lantern = OmniLight3D.new()
-	lantern.position = Vector3(0, 0.04, 0)
-	lantern.light_color = Color(1.0, 0.70, 0.40)
-	lantern.light_energy = 0.0
-	lantern.omni_range = 10.0
-	lantern.omni_attenuation = 1.3
-	lantern.shadow_enabled = false
-	lb.add_child(lantern)
+	if not rig.bone.has("chest"):
+		push_error("Player: chest bone missing, skipping lantern")
+		# still continue with rig
+	var lb: BoneAttachment3D = null
+	if rig.bone.has("chest"):
+		lb = rig.attach("chest", Vector3(-0.30, -0.245, 0.035))
+	if lb != null:
+		lantern_orb = Kit.add_sphere(lb, 0.055, Vector3.ZERO, Kit.mat(Color(1.0, 0.8, 0.45), 0.3, 0.0, Color(1.0, 0.68, 0.32), 2.2), Vector3.ONE, 10, 6)
+		lantern_orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lantern = OmniLight3D.new()
+		lantern.position = Vector3(0, 0.04, 0)
+		lantern.light_color = Color(1.0, 0.70, 0.40)
+		lantern.light_energy = 0.0
+		lantern.omni_range = 10.0
+		lantern.omni_attenuation = 1.3
+		lantern.shadow_enabled = false
+		lb.add_child(lantern)
 
 	# sword in the right hand
 	var m_grip := Kit.mat(Color(0.31, 0.20, 0.12), 0.8)
 	var m_gold := Kit.mat(Color(0.78, 0.60, 0.28), 0.38, 0.75)
 	var m_blade := Kit.mat(Color(0.78, 0.80, 0.86), 0.22, 0.9, Color(1.0, 0.55, 0.2), 0.45)
-	var hb := rig.attach("hand_r", Vector3(0.0, -0.035, -0.005))
-	sword = Node3D.new()
-	sword.name = "Sword"
-	hb.add_child(sword)
-	Kit.add_cyl(sword, 0.022, 0.022, 0.24, Vector3(0, 0, 0.02), m_grip, Vector3(90, 0, 0), 8)
-	Kit.add_box(sword, Vector3(0.25, 0.055, 0.06), Vector3(0, 0, -0.12), m_gold)
-	Kit.add_box(sword, Vector3(0.062, 0.030, 1.0), Vector3(0, 0, -0.66), m_blade)
-	Kit.add_box(sword, Vector3(0.034, 0.030, 0.18), Vector3(0, 0, -1.20), m_blade)
-	Kit.add_box(sword, Vector3(0.10, 0.045, 0.05), Vector3(0, 0, 0.16), m_gold)
+	var hb: BoneAttachment3D = null
+	if rig.bone.has("hand_r"):
+		hb = rig.attach("hand_r", Vector3(0.0, -0.035, -0.005))
+	if hb != null:
+		sword = Node3D.new()
+		sword.name = "Sword"
+		hb.add_child(sword)
+		Kit.add_cyl(sword, 0.022, 0.022, 0.24, Vector3(0, 0, 0.02), m_grip, Vector3(90, 0, 0), 8)
+		Kit.add_box(sword, Vector3(0.25, 0.055, 0.06), Vector3(0, 0, -0.12), m_gold)
+		Kit.add_box(sword, Vector3(0.062, 0.030, 1.0), Vector3(0, 0, -0.66), m_blade)
+		Kit.add_box(sword, Vector3(0.034, 0.030, 0.18), Vector3(0, 0, -1.20), m_blade)
+		Kit.add_box(sword, Vector3(0.10, 0.045, 0.05), Vector3(0, 0, 0.16), m_gold)
 
 	# sword trail
 	trail_mat = ShaderMaterial.new()
