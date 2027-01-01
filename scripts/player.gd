@@ -689,6 +689,7 @@ func _attack_pose(base: Dictionary, k2: float) -> Dictionary:
 
 func _animate(dt: float) -> void:
 	if rig == null:
+		rotation.y = facing
 		return
 	var sw := clampf(speed_cur / RUN_SPEED, 0.0, 1.6)
 	if grounded and speed_cur > 0.4:
