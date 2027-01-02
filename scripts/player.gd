@@ -36,6 +36,9 @@ var wading := false
 var move_input := Vector2.ZERO
 var move_target: Vector3 = Vector3.ZERO
 var has_move_target := false
+var move_marker: MeshInstance3D = null
+var feedback_cd := 0.0
+var target_stuck_t := 0.0
 var auto_attack := false
 var auto_target: Enemy = null
 var target_marker: MeshInstance3D = null
@@ -111,12 +114,44 @@ func _ready() -> void:
 	get_parent().add_child(cam)
 	cam.current = true
 	refresh_stats(true)
-	auto_attack = true
+	auto_attack = bool(Game.settings.get("auto_attack", true))
+	_build_move_marker()
+	Game.settings_changed.connect(apply_runtime_settings)
 	Game.changed.connect(_on_game_changed)
 
 
 func _on_game_changed() -> void:
 	pass
+
+
+func apply_runtime_settings() -> void:
+	var want := bool(Game.settings.get("auto_attack", true))
+	if want != auto_attack:
+		set_auto_attack(want)
+
+
+func _build_move_marker() -> void:
+	# Ground ring that shows where a tap-to-move tap will take you.
+	move_marker = MeshInstance3D.new()
+	move_marker.name = "MoveMarker"
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.42
+	tm.outer_radius = 0.56
+	tm.rings = 20
+	tm.ring_segments = 6
+	move_marker.mesh = tm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.82, 0.42, 0.9)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.72, 0.3)
+	mat.emission_energy_multiplier = 2.2
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	move_marker.material_override = mat
+	move_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	move_marker.visible = false
+	if get_parent() != null:
+		get_parent().add_child(move_marker)
 
 
 func refresh_stats(full: bool) -> void:
@@ -250,12 +285,25 @@ func set_auto_attack(b: bool) -> void:
 	auto_attack = b
 	if not b:
 		auto_target = null
+		if target_marker != null and is_instance_valid(target_marker):
+			target_marker.queue_free()
+		target_marker = null
+
+
+func _say_once(text: String) -> void:
+	if feedback_cd > 0.0:
+		return
+	feedback_cd = 0.8
+	Game.toast.emit(text, "warn")
 
 
 func press_jump() -> void:
 	if state != State.NORMAL or not alive:
 		return
 	if swimming:
+		return
+	if grounded and stamina < JUMP_COST:
+		_say_once("Not enough stamina to jump.")
 		return
 	if grounded and stamina >= JUMP_COST:
 		vel.y = JUMP_V
@@ -266,7 +314,10 @@ func press_jump() -> void:
 
 
 func press_roll() -> void:
-	if state != State.NORMAL or not alive or roll_cd > 0.0 or stamina < ROLL_COST:
+	if state != State.NORMAL or not alive or roll_cd > 0.0:
+		return
+	if stamina < ROLL_COST:
+		_say_once("Not enough stamina to roll.")
 		return
 	var wish := _wish_dir()
 	roll_dir = wish if wish.length() > 0.1 else _forward()
@@ -350,6 +401,7 @@ func press_heal() -> void:
 		Game.toast.emit("No Ember Tonics left. Refill at a campfire.", "warn")
 		return
 	if hp >= Game.max_hp() - 0.5:
+		_say_once("Health is already full.")
 		return
 	Game.tonic_count -= 1
 	hp = minf(Game.max_hp(), hp + Game.max_hp() * 0.55)
@@ -399,6 +451,8 @@ func hurt(amount: float, from_pos: Vector3) -> void:
 
 func die() -> void:
 	hp = 0.0
+	has_move_target = false
+	auto_target = null
 	alive = false
 	state = State.DEAD
 	dead_t = 0.0
@@ -411,6 +465,9 @@ func die() -> void:
 func respawn(pos: Vector3) -> void:
 	position = pos
 	vel = Vector3.ZERO
+	has_move_target = false
+	target_stuck_t = 0.0
+	auto_target = null
 	alive = true
 	state = State.NORMAL
 	state_t = 0.0
@@ -469,8 +526,17 @@ func _aim_dir() -> Vector3:
 # ---------------------------------------------------------------- process
 func _process(delta: float) -> void:
 	var dt := minf(delta, 0.05)
+	# tap-to-move destination ring
+	if move_marker != null:
+		var show_marker := has_move_target and alive and state != State.CLIMB and move_input.length() < 0.1
+		move_marker.visible = show_marker
+		if show_marker:
+			move_marker.global_position = move_target + Vector3(0, 0.14, 0)
+			move_marker.rotation.y += dt * 1.8
+			var ms := 1.0 + 0.10 * sin(Time.get_ticks_msec() * 0.006)
+			move_marker.scale = Vector3(ms, 1.0, ms)
 	# auto attack
-	if auto_attack and alive:
+	if auto_attack and alive and state != State.CLIMB:
 		if auto_target == null or not is_instance_valid(auto_target) or not auto_target.alive:
 			auto_target = _nearest_enemy(auto_attack_range)
 			if target_marker != null:
@@ -514,6 +580,7 @@ func _process(delta: float) -> void:
 
 func _tick_timers(dt: float) -> void:
 	invuln = maxf(0.0, invuln - dt)
+	feedback_cd = maxf(0.0, feedback_cd - dt)
 	hurt_flash = maxf(0.0, hurt_flash - dt * 2.5)
 	attack_cd = maxf(0.0, attack_cd - dt)
 	roll_cd = maxf(0.0, roll_cd - dt)
@@ -592,8 +659,19 @@ func _process_movement(dt: float) -> void:
 		to_t.y = 0.0
 		if to_t.length() < 0.6:
 			has_move_target = false
+			target_stuck_t = 0.0
 		else:
 			wish = to_t.normalized()
+			# If a wall, rock or steep bank blocks the path, stop pushing after a moment.
+			if state == State.NORMAL and not swimming and speed_cur < 0.8 and state_t > 0.3:
+				target_stuck_t += dt
+				if target_stuck_t > 0.6:
+					has_move_target = false
+					target_stuck_t = 0.0
+			else:
+				target_stuck_t = 0.0
+	else:
+		target_stuck_t = 0.0
 	var speed_target := RUN_SPEED
 	sprinting = false
 	if state == State.ROLL:
@@ -715,7 +793,7 @@ func _update_camera(dt: float) -> void:
 		cam_pos_smooth = target + Vector3(sin(cam_yaw) * cos(cam_pitch), sin(cam_pitch), cos(cam_yaw) * cos(cam_pitch)) * cam_dist
 		cam_initialized = true
 	cam_target_smooth = cam_target_smooth.lerp(target, clampf(dt * 12.0, 0.0, 1.0))
-	var combat_zoom := 1.5 if (state == State.ATTACK or auto_attack) else 0.0
+	var combat_zoom := 1.5 if (state == State.ATTACK or auto_target != null) else 0.0
 	var off := Vector3(sin(cam_yaw) * cos(cam_pitch), sin(cam_pitch), cos(cam_yaw) * cos(cam_pitch)) * (cam_dist + combat_zoom)
 	var desired := cam_target_smooth + off
 	# keep camera above terrain along the boom
