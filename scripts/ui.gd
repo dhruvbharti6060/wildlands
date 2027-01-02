@@ -19,7 +19,7 @@ func _build_death() -> void:
 	var t := _label("THE GLOOM TOOK YOU", 36, Color(1.0, 0.55, 0.45))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var s := _label("The last campfire you rested at still burns. Rise again, Wayfinder.", 19, Color(0.92, 0.88, 0.84))
+	var s := _label("Your gear and progress are safe. The last campfire still burns. Rise again, Wayfinder.", 19, Color(0.92, 0.88, 0.84))
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(s)
@@ -64,8 +64,14 @@ func show_ending() -> void:
 	v.add_child(sub)
 	var mins := int(Game.play_seconds) / 60
 	var secs := int(Game.play_seconds) % 60
-	var stat_text := "Time  %d:%02d\nDays in the valley  %d\nGloom defeated  %d\nChests opened  %d\nAether Crystals  %d/%d\nDeaths  %d" % [mins, secs, Game.day, int(Game.stats.get("kills", 0)), int(Game.stats.get("chests", 0)), Game.crystals.size(), Game.crystals_total(), int(Game.stats.get("deaths", 0))]
-	var st := _label(stat_text, 21, Color(0.94, 0.92, 0.86))
+	var deaths := int(Game.stats.get("deaths", 0))
+	var rank := "Wayfinder"
+	if deaths == 0:
+		rank = "Unbroken Dawnbringer"
+	elif deaths <= 2:
+		rank = "Valley's Champion"
+	var stat_text := "Time  %d:%02d\nDays in the valley  %d\nGloom defeated  %d\nChests opened  %d\nAether Crystals  %d/%d\nSecrets found  %d/%d\nDeaths  %d\nTitle  %s" % [mins, secs, Game.day, int(Game.stats.get("kills", 0)), int(Game.stats.get("chests", 0)), Game.crystals.size(), Game.crystals_total(), Game.secrets_found(), Game.secrets_total(), deaths, rank]
+	var st := _label(stat_text, 19, Color(0.94, 0.92, 0.86))
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(st)
 	var row := HBoxContainer.new()
@@ -99,6 +105,9 @@ func toast(text: String, kind := "info") -> void:
 		"warn":
 			col = Color(1.0, 0.6, 0.45)
 			icon = "!"
+		"secret":
+			col = Color(0.9, 0.78, 1.0)
+			icon = "?"
 	var p := _panel(Color(0.03, 0.045, 0.07, 0.72), Color(col.r, col.g, col.b, 0.35), 10)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -216,6 +225,9 @@ func _process(delta: float) -> void:
 		current_region = reg
 		region_label_t = 3.0
 		lbl_region.text = reg
+		if Game.REGION_FLAVOR.has(reg) and not Game.flags.get("region_" + reg, false):
+			Game.flags["region_" + reg] = true
+			toast(Game.REGION_FLAVOR[reg], "info")
 	if region_label_t > 0.0:
 		region_label_t -= delta
 		lbl_region.modulate.a = clampf(region_label_t, 0.0, 1.0)
@@ -246,11 +258,6 @@ func _process(delta: float) -> void:
 		p.set_move(mv.limit_length(1.0))
 		var sp: bool = Input.is_key_pressed(KEY_SHIFT) or btn_sprint.pressed
 		p.set_sprint(sp)
-		# mouse look with right button
-		if mouse_look:
-			var motion := Input.get_last_mouse_velocity() * 0.0006
-			if motion.length() > 0.0001:
-				p.add_cam_look(motion.x * 60.0 * delta, motion.y * 60.0 * delta)
 	# redraw dynamic controls
 	compass.queue_redraw()
 	minimap_overlay.queue_redraw()
@@ -312,6 +319,13 @@ func _viewport_size() -> Vector2:
 	return get_viewport().get_visible_rect().size
 
 
+func _hit_ui_button(pos: Vector2) -> bool:
+	for b in [btn_pause, btn_zoom_in, btn_zoom_out]:
+		if b != null and b.visible and b.get_global_rect().has_point(pos):
+			return true
+	return false
+
+
 func _hit_button(pos: Vector2) -> ActionButton:
 	for b in [btn_interact, btn_attack, btn_jump, btn_roll, btn_bolt, btn_nova, btn_heal, btn_sprint]:
 		if b.visible and b.get_global_rect().has_point(pos):
@@ -349,11 +363,21 @@ func _press_button(b: ActionButton, down: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if title_shown or modal_kind != "" or pause_menu.visible:
+	if title_shown:
+		if event is InputEventScreenTouch and event.pressed:
+			_title_tap(event.position)
+		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not event.echo:
+			_title_tap(event.position)
+		return
+	if modal_kind != "" or pause_menu.visible:
 		return
 	if not hud.visible:
 		return
 	if event is InputEventScreenTouch:
+		if event.pressed and _hit_ui_button(event.position):
+			return
+		if not event.pressed and not touch_roles.has(event.index):
+			return
 		_handle_touch(event.index, event.pressed, event.position)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
@@ -365,34 +389,41 @@ func _input(event: InputEvent) -> void:
 				_handle_touch(1000, true, event.position)
 			else:
 				_handle_touch(1000, false, event.position)
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			mouse_look = event.pressed
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed and player != null:
 			player.cam_dist = clampf(player.cam_dist - 0.5, 3.6, 11.0)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed and player != null:
 			player.cam_dist = clampf(player.cam_dist + 0.5, 3.6, 11.0)
+	elif event is InputEventMouseMotion:
+		if mouse_look and player != null and player.alive:
+			player.add_cam_look(event.relative.x * 0.85, -event.relative.y * 0.85)
 
 
 func _handle_touch(index: int, pressed: bool, pos: Vector2) -> void:
 	if pressed:
+		if _hit_ui_button(pos):
+			return
 		var b := _hit_button(pos)
 		if b != null:
 			touch_roles[index] = "btn"
 			_press_button(b, true)
 			touch_roles["btn_" + str(index)] = b
 			return
-		# joystick area: bottom-left 45% x, bottom 62% y
-		var vs := _viewport_size()
-		if pos.x < vs.x * 0.45 and pos.y > vs.y * 0.42:
-			touch_roles[index] = "joy"
-			joy_touch = index
-			joy_center = joystick.get_global_rect().get_center()
-			joystick.active = true
-			_update_joy(pos)
-			return
-		# tap-to-move: tapping ground moves the hero
-		if str(Game.settings.get("move_mode", "tap")) == "tap" and player != null and player.alive:
-			player.set_move_target_from_screen(pos)
-			return
-		# Diablo-style fixed camera: touches outside buttons/joystick do nothing
+		# joystick area: bottom-left 45% x, bottom 62% y, only in joystick mode
+		if str(Game.settings.get("move_mode", "tap")) == "joystick":
+			var vs := _viewport_size()
+			if pos.x < vs.x * 0.45 and pos.y > vs.y * 0.42:
+				touch_roles[index] = "joy"
+				joy_touch = index
+				joy_center = joystick.get_global_rect().get_center()
+				joystick.active = true
+				_update_joy(pos)
+				return
+		# world touch: hold it to drag the camera, or release without moving to tap-move
+		touch_roles[index] = "world"
+		touch_start[index] = pos
+		touch_moved[index] = false
 	else:
 		var role: String = touch_roles.get(index, "")
 		if role == "btn":
@@ -406,16 +437,34 @@ func _handle_touch(index: int, pressed: bool, pos: Vector2) -> void:
 			joystick.vec = Vector2.ZERO
 			joystick.knob = Vector2.ZERO
 			joystick.queue_redraw()
+		elif role == "world":
+			var was_moved: bool = bool(touch_moved.get(index, false))
+			if not was_moved and str(Game.settings.get("move_mode", "tap")) == "tap" and player != null and player.alive:
+				player.set_move_target_from_screen(pos)
 		elif role == "look":
 			if look_touch == index:
 				look_touch = -1
 		touch_roles.erase(index)
+		touch_start.erase(index)
+		touch_moved.erase(index)
 
 
 func _handle_drag(index: int, pos: Vector2, rel: Vector2) -> void:
 	var role: String = touch_roles.get(index, "")
 	if role == "joy":
 		_update_joy(pos)
+		return
+	if role == "world":
+		var start: Vector2 = touch_start.get(index, pos)
+		if start.distance_to(pos) > 14.0:
+			role = "look"
+			touch_roles[index] = "look"
+			touch_moved[index] = true
+			look_touch = index
+		else:
+			return
+	if role == "look" and player != null and player.alive:
+		player.add_cam_look(rel.x * 0.9, -rel.y * 0.9)
 
 
 func _update_joy(pos: Vector2) -> void:
@@ -429,7 +478,9 @@ func _update_joy(pos: Vector2) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		var k: int = event.keycode
+		var k: int = event.keycode if event.keycode != 0 else event.physical_keycode
+		if _konami_feed(k):
+			return
 		if modal_kind != "":
 			if k == KEY_ESCAPE:
 				close_modal()
@@ -439,6 +490,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				hide_pause()
 			return
 		if title_shown:
+			if k == KEY_ENTER or k == KEY_KP_ENTER:
+				if Game.has_save:
+					Game.main.continue_game()
+				else:
+					_request_new_journey()
 			return
 		var p: Player = player
 		if p == null or not p.alive:
@@ -467,3 +523,58 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_K:
 				open_quests()
 		get_viewport().set_input_as_handled()
+
+
+# ------------------------------------------------------- secrets / title
+const KONAMI_SEQ := [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_LEFT, KEY_RIGHT, KEY_B, KEY_A]
+var _konami_idx := 0
+var _title_taps := 0
+
+
+func _konami_feed(k: int) -> bool:
+	var u := k
+	if u >= 97 and u <= 122:
+		u -= 32
+	if u == KONAMI_SEQ[_konami_idx]:
+		_konami_idx += 1
+		if _konami_idx >= KONAMI_SEQ.size():
+			_konami_idx = 0
+			_trigger_konami()
+			return true
+	else:
+		_konami_idx = 1 if u == KONAMI_SEQ[0] else 0
+	return false
+
+
+func _trigger_konami() -> void:
+	if not Game.find_secret("konami", 3, 1):
+		return
+	Game.audio.play_sfx("sfx_levelup", -2.0)
+	if title_shown:
+		show_lore("The Old Code", "Up, up, down, down, left, right, left, right, B, A. The valley remembers the classics. (Secret found: The Old Code)")
+	else:
+		show_banner("THE OLD CODE", "Even the Gloom respects a classic", Color(0.82, 0.74, 1.0))
+		if player != null and player.alive:
+			Game.fx.burst(player.position + Vector3(0, 1.2, 0), "spark", Color(1.0, 0.85, 0.5), 30, 4.0, 1.0, 0.18)
+
+
+func _title_tap(pos: Vector2) -> void:
+	if title_logo == null or not title_screen.visible:
+		return
+	var r := Rect2(title_logo.global_position, title_logo.size)
+	if not r.grow(40.0).has_point(pos):
+		_title_taps = 0
+		return
+	_title_taps += 1
+	if _title_taps >= 7:
+		_title_taps = 0
+		if Game.find_secret("title_tap", 0, 0):
+			Game.audio.play_sfx("sfx_levelup", -2.0)
+			show_lore("The Valley Remembers", "Seven taps on the old name, and something stirs. 'About time someone knocked,' a voice seems to say. You feel seen. (Secret found: The Valley Remembers)")
+
+
+func _request_new_journey() -> void:
+	if Game.has_save:
+		confirm_action("New Journey", "Start a new journey? This erases your saved progress.", func(): Game.main.new_game(), "Start New")
+	else:
+		Game.main.new_game()
