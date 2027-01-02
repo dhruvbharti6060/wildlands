@@ -68,6 +68,7 @@ class Compass extends Control:
 		var px_per_rad := (w * 0.5) / 1.45
 		var cy := h * 0.5
 		var cx := w * 0.5
+		# cardinal directions
 		var names := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 		for i in 8:
 			var ang := TAU * float(i) / 8.0
@@ -106,26 +107,42 @@ class MinimapOverlay extends Control:
 		var p: Player = Game.player as Player
 		if p == null:
 			return
+		# beacons
 		for id in Game.BEACONS:
 			var pos := Game.poi_pos(id)
 			var mp := Vector2((pos.x + 480.0) / 960.0 * s, (pos.y + 480.0) / 960.0 * s)
 			var c := Color(1.0, 0.62, 0.22) if Game.beacons.get(id, false) else Color(0.62, 0.42, 0.95, 0.9)
 			draw_circle(mp, 4.0, c)
 			draw_arc(mp, 5.5, 0.0, TAU, 16, Color(0, 0, 0, 0.6), 1.5, true)
+		# camp
 		var cp := Game.poi_pos("camp")
 		var cmp := Vector2((cp.x + 480.0) / 960.0 * s, (cp.y + 480.0) / 960.0 * s)
 		draw_circle(cmp, 3.5, Color(0.45, 0.9, 1.0))
+		# quest target
 		if ui.quest_target_pos != Vector2(99999, 99999):
 			var qp := Vector2((ui.quest_target_pos.x + 480.0) / 960.0 * s, (ui.quest_target_pos.y + 480.0) / 960.0 * s)
 			var pr := 6.0 + sin(Time.get_ticks_msec() * 0.006) * 2.0
 			draw_arc(qp, pr, 0.0, TAU, 18, Color(1.0, 0.9, 0.55, 0.95), 2.0, true)
+		# nearby enemies (only those close enough to matter)
 		if Game.main != null:
 			for e in Game.main.enemies:
 				if not is_instance_valid(e) or not (e as Enemy).alive:
 					continue
 				var ep := e as Enemy
+				var ndx := ep.position.x - p.position.x
+				var ndz := ep.position.z - p.position.z
+				if sqrt(ndx * ndx + ndz * ndz) > 65.0:
+					continue
 				var emp := Vector2((ep.position.x + 480.0) / 960.0 * s, (ep.position.z + 480.0) / 960.0 * s)
-				draw_circle(emp, 2.5, Color(1.0, 0.35, 0.45, 0.9))
+				if ep.aggro:
+					draw_circle(emp, 3.2, Color(1.0, 0.28, 0.36, 0.96))
+					draw_arc(emp, 4.6 + sin(Time.get_ticks_msec() * 0.008) * 1.1, 0.0, TAU, 14, Color(1.0, 0.35, 0.4, 0.45), 1.4, true)
+				else:
+					draw_circle(emp, 2.4, Color(1.0, 0.44, 0.48, 0.78))
+		# north marker
+		var fnt := get_theme_default_font()
+		draw_string(fnt, Vector2(s * 0.5 - 12, 15), "N", HORIZONTAL_ALIGNMENT_CENTER, 24, 12, Color(1.0, 0.92, 0.72, 0.85))
+		# player arrow
 		var pp := Vector2((p.position.x + 480.0) / 960.0 * s, (p.position.z + 480.0) / 960.0 * s)
 		var fwd := Vector3(-sin(p.facing), 0, -cos(p.facing))
 		var dir2 := Vector2(fwd.x, fwd.z) * 7.0
@@ -172,6 +189,11 @@ var btn_nova: ActionButton
 var btn_heal: ActionButton
 var btn_interact: ActionButton
 var btn_pause: Button
+var btn_zoom_in: Button
+var btn_zoom_out: Button
+var title_logo: Label
+var pause_tip: Label
+var _hint_label: Label
 var lbl_prompt: Label
 var toast_box: VBoxContainer
 var banner_root: Control
@@ -193,7 +215,9 @@ var _banner_tween: Tween
 var _hint_t := 0.0
 
 # touch state
-var touch_roles: Dictionary = {}
+var touch_roles: Dictionary = {}  # touch id -> role name
+var touch_start: Dictionary = {}
+var touch_moved: Dictionary = {}
 var joy_touch := -1
 var joy_center := Vector2.ZERO
 var look_touch := -1
@@ -202,6 +226,17 @@ var mouse_look := false
 var title_shown := false
 var kb_attack := false
 var settings_widgets: Dictionary = {}
+
+const PAUSE_TIPS := [
+	"Tip: tap the ground to walk there. The gold ring marks your destination.",
+	"Tip: a lit beacon heals you and becomes a checkpoint you can travel to from any campfire.",
+	"Tip: Gloom grows stronger at night. Rest at the campfire to pass the time.",
+	"Tip: roll through a heavy blow to dodge it. Rolling costs stamina, not health.",
+	"Tip: the third slash of a combo hits hardest and staggers enemies.",
+	"Tip: Aether Crystals raise your max stamina by 8 each, even after you stop hunting them.",
+	"Tip: the valley hides secrets. The camp signpost knows where to start looking.",
+	"Tip: tap an enemy and your Wayfinder will walk up and auto-attack. Turn auto-attack off in Settings if you prefer full control.",
+]
 
 const BTN_SPECS := {
 	"attack": {"text": "STRIKE", "sub": "J", "size": Vector2(132, 132), "ring": Color(1.0, 0.62, 0.35, 0.95)},
@@ -227,6 +262,7 @@ func _ready() -> void:
 	Game.quest_done.connect(quest_complete)
 	Game.banner.connect(show_banner)
 	Game.changed.connect(_on_changed)
+	Game.settings_changed.connect(_apply_controls_ui)
 	_build_hud()
 	_build_vignette()
 	_build_pause()
@@ -234,6 +270,7 @@ func _ready() -> void:
 	_build_modal()
 	_build_death()
 	_build_ending()
+	_apply_controls_ui()
 	hud.visible = false
 	title_screen.visible = false
 	pause_menu.visible = false
@@ -458,7 +495,25 @@ func _build_hud() -> void:
 	btn_pause.offset_bottom = 54
 	hud.add_child(btn_pause)
 
-	# --- joystick bottom-left
+	# --- camera zoom buttons (for touch screens without a mouse wheel)
+	btn_zoom_out = _button("-", func(): _zoom_camera(1.0), 22, Vector2(44, 44))
+	btn_zoom_out.anchor_left = 1.0
+	btn_zoom_out.anchor_right = 1.0
+	btn_zoom_out.offset_left = -126
+	btn_zoom_out.offset_right = -74
+	btn_zoom_out.offset_top = 12
+	btn_zoom_out.offset_bottom = 54
+	hud.add_child(btn_zoom_out)
+	btn_zoom_in = _button("+", func(): _zoom_camera(-1.0), 22, Vector2(44, 44))
+	btn_zoom_in.anchor_left = 1.0
+	btn_zoom_in.anchor_right = 1.0
+	btn_zoom_in.offset_left = -182
+	btn_zoom_in.offset_right = -130
+	btn_zoom_in.offset_top = 12
+	btn_zoom_in.offset_bottom = 54
+	hud.add_child(btn_zoom_in)
+
+	# --- joystick bottom-left (only shown in joystick move mode)
 	joystick = Joystick.new()
 	joystick.anchor_left = 0.0
 	joystick.anchor_top = 1.0
@@ -467,6 +522,7 @@ func _build_hud() -> void:
 	joystick.offset_right = 208
 	joystick.offset_bottom = -32
 	joystick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	joystick.visible = false
 	hud.add_child(joystick)
 
 	# --- action buttons bottom-right (anchored to bottom-right corner)
@@ -590,7 +646,8 @@ func _build_hud() -> void:
 	hint_panel.offset_top = -64
 	hint_panel.offset_bottom = -16
 	hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var hl := _label("Desktop: WASD move · mouse/right-drag look · J strike · Q bolt · R nova · Space jump · C roll · Shift run · E use · F tonic · Esc pause", 12, Color(0.88, 0.86, 0.8))
+	var hl := _label("", 12, Color(0.88, 0.86, 0.8))
+	_hint_label = hl
 	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hl.offset_left = 12
@@ -599,6 +656,50 @@ func _build_hud() -> void:
 	hl.offset_bottom = -8
 	hint_panel.add_child(hl)
 	hud.add_child(hint_panel)
+
+
+func _apply_controls_ui() -> void:
+	if joystick != null:
+		var joy_mode := str(Game.settings.get("move_mode", "tap")) == "joystick"
+		joystick.visible = joy_mode and hud != null and hud.visible
+		# keep the hint clear of the joystick when it is shown
+		if hint_panel != null:
+			hint_panel.offset_top = -270.0 if joy_mode else -64.0
+			hint_panel.offset_bottom = -222.0 if joy_mode else -16.0
+		if not joy_mode:
+			joystick.active = false
+			joystick.vec = Vector2.ZERO
+			joystick.knob = Vector2.ZERO
+			joy_touch = -1
+	if _hint_label != null:
+		if str(Game.settings.get("move_mode", "tap")) == "tap":
+			_hint_label.text = "Tap the ground to move · Tap an enemy to walk up and auto-attack · Drag to look around · Right-side buttons: strike, jump, roll, skills, tonic · USE to interact"
+		else:
+			_hint_label.text = "Left stick moves · Drag to look around · RUN to sprint · STRIKE, BOLT, NOVA, TONIC · USE to interact · Desktop: WASD, right-drag look, Space jump, C roll, Shift run"
+
+
+func _zoom_camera(step: float) -> void:
+	if player == null or title_shown:
+		return
+	player.cam_dist = clampf(player.cam_dist + step, 3.6, 11.0)
+
+
+func _reset_touches() -> void:
+	touch_roles.clear()
+	touch_start.clear()
+	touch_moved.clear()
+	joy_touch = -1
+	look_touch = -1
+	mouse_look = false
+	if joystick != null:
+		joystick.active = false
+		joystick.vec = Vector2.ZERO
+		joystick.knob = Vector2.ZERO
+		joystick.queue_redraw()
+	for b in [btn_attack, btn_jump, btn_roll, btn_sprint, btn_bolt, btn_nova, btn_heal, btn_interact]:
+		if b != null:
+			b.pressed = false
+			b.queue_redraw()
 
 
 func _make_action(key: String, tl: Vector2, br: Vector2) -> ActionButton:
@@ -661,6 +762,7 @@ func _build_title() -> void:
 	var t1 := _label("WILDLANDS", 78, Color(1.0, 0.92, 0.76))
 	t1.add_theme_constant_override("outline_size", 16)
 	t1.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.85))
+	title_logo = t1
 	col.add_child(t1)
 	var t2 := _label("E M B E R   V A L L E Y", 30, Color(1.0, 0.66, 0.32))
 	t2.add_theme_constant_override("outline_size", 8)
@@ -674,13 +776,13 @@ func _build_title() -> void:
 	var b_cont := _button("Continue Journey", func(): Game.main.continue_game(), 24, Vector2(330, 62), true)
 	b_cont.name = "ContinueBtn"
 	col.add_child(b_cont)
-	var b_new := _button("New Journey", func(): Game.main.new_game(), 24, Vector2(330, 62), true)
+	var b_new := _button("New Journey", func(): _request_new_journey(), 24, Vector2(330, 62), true)
 	col.add_child(b_new)
 	var b_set := _button("Settings", func(): open_settings(), 22, Vector2(330, 54))
 	col.add_child(b_set)
-	var b_cred := _button("Credits", func(): show_lore("Wildlands: Ember Valley", "An original 3D exploration-adventure. Built with Godot 4 (Mobile renderer) for Android. All world data, textures, music and sound are generated procedurally by our own tools (tools/gen_assets.py). Design, code, art direction and QA: Freebuff studio session for Dhruv Bharti. v%s" % Game.VERSION), 22, Vector2(330, 54))
+	var b_cred := _button("Credits", func(): show_lore("Wildlands: Ember Valley", "An original 3D exploration-adventure. Built with Godot 4 (Mobile renderer) for Android. All world data, textures, music and sound are generated procedurally by our own tools (tools/gen_assets.py). Design, code, art direction and QA: Freebuff studio session for Dhruv Bharti. v%s\n\nEleven whispers hide in the valley for curious Wayfinders. Tap the title. Touch the stones. Listen to Brann." % Game.VERSION), 22, Vector2(330, 54))
 	col.add_child(b_cred)
-	var foot := _label("v%s  ·  Best with headphones  ·  A/D or left stick to move" % Game.VERSION, 15, Color(0.75, 0.78, 0.82))
+	var foot := _label("v%s  ·  Best with headphones  ·  Tap the ground to move" % Game.VERSION, 15, Color(0.75, 0.78, 0.82))
 	foot.anchor_top = 1.0
 	foot.anchor_bottom = 1.0
 	foot.offset_left = 86
@@ -694,6 +796,7 @@ func show_title() -> void:
 	title_shown = true
 	title_screen.visible = true
 	hud.visible = false
+	current_region = ""
 	var cb := title_screen.find_child("ContinueBtn", true, false)
 	if cb != null:
 		cb.visible = Game.has_save
@@ -703,6 +806,10 @@ func hide_title() -> void:
 	title_shown = false
 	title_screen.visible = false
 	hud.visible = true
+	_hint_t = 0.0
+	hint_panel.visible = true
+	_reset_touches()
+	_apply_controls_ui()
 
 
 # --------------------------------------------------------------- pause
@@ -738,9 +845,10 @@ func _build_pause() -> void:
 		Game.main.save_game_silent()
 		toast("Progress saved", "info"), 22))
 	v.add_child(_button("Quit to Title", func(): hide_pause(); Game.main.quit_to_title(), 22))
-	var tip := _label("Tip: light campfires and beacons to heal and save. Rest at Camp Aurora to pass the night.", 14, Color(0.78, 0.8, 0.84))
+	var tip := _label(PAUSE_TIPS[0], 14, Color(0.78, 0.8, 0.84))
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.custom_minimum_size = Vector2(310, 40)
+	pause_tip = tip
 	v.add_child(tip)
 
 
@@ -748,9 +856,12 @@ func show_pause() -> void:
 	if title_shown or modal_kind != "" or not player.alive:
 		return
 	Game.audio.play_sfx("sfx_ui_open", -8.0)
+	_reset_touches()
 	pause_menu.visible = true
 	get_tree().paused = true
 	player.set_move(Vector2.ZERO)
+	if pause_tip != null:
+		pause_tip.text = PAUSE_TIPS[int(Time.get_ticks_msec() / 1000) % PAUSE_TIPS.size()]
 
 
 func hide_pause() -> void:
@@ -805,3 +916,7 @@ func open_quests() -> void:
 
 func open_map() -> void:
 	pass
+
+
+func _request_new_journey() -> void:
+	Game.main.new_game()
