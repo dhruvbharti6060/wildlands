@@ -49,6 +49,44 @@ const UPGRADES := {
 }
 const UPGRADE_ORDER := ["vit", "end", "spi", "might", "tonic"]
 
+# Hidden corners of the valley. Nothing in the HUD points at them; curious
+# Wayfinders find them by wandering, tapping and listening.
+const SECRET_INFO := {
+	"rune_camp": {"name": "Hearth Whisper", "hint": "A rune stone sleeps in the grass west of Camp Aurora."},
+	"rune_whisper": {"name": "Root Song", "hint": "A rune stone waits at the north edge of Whisperwood Glade."},
+	"rune_ruins": {"name": "Warden's Echo", "hint": "Look south of the Ashen Ruins for a lone standing stone."},
+	"rune_frost": {"name": "Frostbound Oath", "hint": "High on Frostpeak, off the beaten slope."},
+	"rune_lake": {"name": "Lake's Memory", "hint": "On the green south shore of Mirror Lake."},
+	"rune_hollow": {"name": "Crystal Chorus", "hint": "Among the outer spires of Crystal Hollow."},
+	"rune_caldera": {"name": "Ember Pact", "hint": "Just outside the Ember Caldera's ring of standing stones."},
+	"stew": {"name": "Brann's Secret Recipe", "hint": "Something smells good at camp."},
+	"dummy_patient": {"name": "The Patient Dummy", "hint": "The training dummy has taken plenty of blows. Maybe forty is the magic number."},
+	"konami": {"name": "The Old Code", "hint": "An old code echoes from a bygone age: up, up, down, down, left, right, left, right, B, A."},
+	"title_tap": {"name": "The Valley Remembers", "hint": "Tap the WILDLANDS title seven times."},
+}
+const SECRET_ORDER := ["rune_camp", "rune_whisper", "rune_ruins", "rune_frost", "rune_lake", "rune_hollow", "rune_caldera", "stew", "dummy_patient", "konami", "title_tap"]
+const RUNE_STONES := [
+	{"id": "rune_camp", "pos": [-41.5, 131.0], "title": "Hearth Whisper", "text": "The stone is warm, as if it sat by the fire. Carved words glow faintly: 'Rest is not a detour, Wayfinder. It is the road.'"},
+	{"id": "rune_whisper", "pos": [-136.0, 24.0], "title": "Root Song", "text": "Beneath your palm the stone hums a low note. The pines answer with a slow creak, like an old song remembered."},
+	{"id": "rune_ruins", "pos": [-128.0, 103.0], "title": "Warden's Echo", "text": "An echo of a voice that has long since gone: 'We lit the first flame not to rule, but so that others could find their way home.'"},
+	{"id": "rune_frost", "pos": [-170.0, -108.0], "title": "Frostbound Oath", "text": "Ice films the rune, yet the letters burn clear: 'What the cold preserves, the dawn remembers.'"},
+	{"id": "rune_lake", "pos": [50.0, 126.0], "title": "Lake's Memory", "text": "Ripples gather on the stone though no water touches it. For a breath you see the shrine whole, above the waves."},
+	{"id": "rune_hollow", "pos": [176.0, 34.0], "title": "Crystal Chorus", "text": "The rune stone sings back at the spires, one clear bell of a note. For a moment, every crystal hums in tune."},
+	{"id": "rune_caldera", "pos": [150.0, -84.0], "title": "Ember Pact", "text": "The rune is scorched black. One line survives: 'The Gloom is only fire that forgot it was warm.'"},
+]
+const REGION_FLAVOR := {
+	"Camp Aurora": "Camp Aurora. The last hearth before the wild.",
+	"Whisperwood Glade": "Whisperwood Glade. The old pines lean in to listen.",
+	"Riven Bridge": "Riven Bridge. Three hundred years, and still it holds.",
+	"Ashen Ruins": "Ashen Ruins. The first flame once burned here.",
+	"Frostpeak": "Frostpeak. Snow keeps the valley's coldest promise.",
+	"Sunken Shrine": "Sunken Shrine. The lake took the shrine, not its fire.",
+	"Ember Caldera": "Ember Caldera. The Gloom's heart beats under the stones.",
+	"Old Watchtower": "Old Watchtower. Ivy holds what stone forgets.",
+	"Crystal Hollow": "Crystal Hollow. Listen: the crystals hum at dusk.",
+	"Mirror Lake": "Mirror Lake. The sky sleeps on the water.",
+}
+
 const ENEMY_DEFS := {
 	"gloomling": {"name": "Gloomling", "hp": 34.0, "dmg": 8.0, "speed": 4.6, "atk_range": 2.1, "aggro": 15.0, "windup": 0.35, "cooldown": 1.5, "coins": 6, "essence": 1, "scale": 0.8, "ranged": false, "splash": 0.0},
 	"wolf": {"name": "Gloom Wolf", "hp": 58.0, "dmg": 12.0, "speed": 6.5, "atk_range": 2.4, "aggro": 20.0, "windup": 0.38, "cooldown": 1.3, "coins": 9, "essence": 1, "scale": 1.0, "ranged": false, "splash": 0.0},
@@ -83,9 +121,10 @@ var day_time := 0.36
 var checkpoint := "camp"
 var play_seconds := 0.0
 var stats := {"kills": 0, "deaths": 0, "chests": 0, "crystals": 0}
-var settings := {"quality": 2, "music": 0.7, "sfx": 0.85, "sens": 1.0, "move_mode": "tap"}
+var settings := {"quality": 2, "music": 0.7, "sfx": 0.85, "sens": 1.0, "move_mode": "tap", "auto_attack": true}
 var has_save := false
 var in_title := true
+var pending_secrets: Array = []
 
 # content data
 var pois: Dictionary = {}
@@ -168,6 +207,61 @@ func sky_is_night() -> bool:
 	if main != null and main.get("sky") != null:
 		return main.sky.is_night()
 	return false
+
+
+func secrets_total() -> int:
+	return SECRET_ORDER.size()
+
+
+func has_secret(id: String) -> bool:
+	if not SECRET_INFO.has(id):
+		return false
+	return bool(flags.get("secret_" + id, false)) or pending_secrets.has(id)
+
+
+func secrets_found() -> int:
+	var n := 0
+	for id in SECRET_ORDER:
+		if has_secret(id):
+			n += 1
+	return n
+
+
+func rune_stones_found() -> int:
+	var n := 0
+	for rs in RUNE_STONES:
+		if has_secret(str(rs["id"])):
+			n += 1
+	return n
+
+
+func find_secret(id: String, reward_coins := 0, reward_star := 0) -> bool:
+	if not SECRET_INFO.has(id) or has_secret(id):
+		return false
+	var info: Dictionary = SECRET_INFO[id]
+	if in_title:
+		# Remember it and apply it when the journey starts, so a title-screen
+		# secret can never overwrite or create save data by itself.
+		pending_secrets.append(id)
+	else:
+		flags["secret_" + id] = true
+		if reward_coins > 0:
+			coins += reward_coins
+		if reward_star > 0:
+			starstone += reward_star
+		save_game()
+	toast.emit("Secret found: %s  (%d/%d)" % [info["name"], secrets_found(), secrets_total()], "secret")
+	changed.emit()
+	return true
+
+
+func apply_pending_secrets() -> void:
+	if pending_secrets.is_empty():
+		return
+	for id in pending_secrets:
+		if SECRET_INFO.has(id):
+			flags["secret_" + id] = true
+	pending_secrets.clear()
 
 
 func poi_pos(id: String) -> Vector2:
