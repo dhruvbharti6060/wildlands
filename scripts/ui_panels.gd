@@ -20,6 +20,7 @@ func _build_modal() -> void:
 
 
 func _open_modal(kind: String, w: float, h: float) -> void:
+	_reset_touches()
 	modal_kind = kind
 	modal.visible = true
 	modal_panel.offset_left = -w * 0.5
@@ -43,6 +44,32 @@ func close_modal() -> void:
 	modal.visible = false
 	get_tree().paused = false
 	settings_widgets.clear()
+	_reset_touches()
+	if title_shown:
+		# A modal opened from the title (settings, credits, a secret) gives the title back.
+		title_screen.visible = true
+
+
+func confirm_action(title: String, text: String, on_yes: Callable, yes_label := "Confirm") -> void:
+	var from_title := title_shown
+	if not from_title:
+		_open_modal("confirm", 640, 330)
+	else:
+		_open_modal("confirm_title", 640, 330)
+	modal_box.add_child(_label(title, 28, Color(1.0, 0.78, 0.45)))
+	var body := _label(text, 20, Color(0.93, 0.9, 0.86))
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(580, 70)
+	modal_box.add_child(body)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 12)
+	modal_box.add_child(row)
+	row.add_child(_button("Cancel", func(): close_modal(), 21, Vector2(170, 52)))
+	row.add_child(_button(yes_label, func():
+		close_modal()
+		if on_yes.is_valid():
+			on_yes.call(), 21, Vector2(200, 52), true))
 
 
 func _modal_header(title: String, sub := "") -> void:
@@ -209,6 +236,16 @@ func open_quests() -> void:
 		var title := "%s — %s" % [s["title"], ["Locked (advance the main story)", "Active  (%d/%d)" % [so["have"], so["need"]], "Complete"][st]]
 		body.add_child(_label(title, 19, Color(0.95, 0.92, 0.84) if st > 0 else Color(0.6, 0.62, 0.66)))
 		body.add_child(_wrap(s["desc"], 16, Color(0.8, 0.82, 0.86)))
+	body.add_child(_label("VALLEY SECRETS  %d / %d" % [Game.secrets_found(), Game.secrets_total()], 22, Color(0.84, 0.72, 1.0)))
+	body.add_child(_label("Rune stones touched  %d / 7" % Game.rune_stones_found(), 18, Color(0.9, 0.88, 0.94) if Game.rune_stones_found() > 0 else Color(0.72, 0.72, 0.78)))
+	for sid in ["stew", "dummy_patient", "konami", "title_tap"]:
+		var sinfo: Dictionary = Game.SECRET_INFO[sid]
+		if Game.has_secret(sid):
+			body.add_child(_label("Found: %s" % str(sinfo["name"]), 17, Color(0.86, 0.78, 1.0)))
+		else:
+			body.add_child(_wrap("??? - %s" % str(sinfo["hint"]), 16, Color(0.76, 0.74, 0.82)))
+	if Game.rune_stones_found() < 7:
+		body.add_child(_wrap("Rumours: a rune stone hides near each landmark. The camp signpost names the first two.", 15, Color(0.72, 0.72, 0.78)))
 	body.add_child(_label("TRAVEL NOTES", 22, Color(1.0, 0.74, 0.38)))
 	body.add_child(_wrap("Camp Aurora is the hub: rest, refill tonics, trade with Brann and travel to lit beacons. Each lit beacon heals you and becomes a checkpoint. Gloom grows stronger at night. Aether Crystals raise your max stamina by 8 each.", 16, Color(0.8, 0.82, 0.86)))
 
@@ -263,15 +300,13 @@ func open_map() -> void:
 func open_settings() -> void:
 	var back_to_title := title_shown
 	if not back_to_title:
-		_open_modal("settings", 760, 560)
+		_open_modal("settings", 780, 660)
 	else:
-		_open_modal("settings_title", 760, 560)
+		_open_modal("settings_title", 780, 660)
 	_modal_header("Settings", "")
 	settings_widgets.clear()
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 14)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	modal_box.add_child(body)
+	var body := _scroll_body(470)
+	body.add_theme_constant_override("separation", 12)
 	# quality
 	var q_row := HBoxContainer.new()
 	q_row.add_theme_constant_override("separation", 10)
@@ -287,7 +322,7 @@ func open_settings() -> void:
 			Game.set_setting("quality", i)
 			open_settings(), 20, Vector2(120, 50), int(Game.settings["quality"]) == i)
 		ql.add_child(qb)
-	body.add_child(_label(["Low: 72% 3D resolution, 1024 shadows, no bloom/SSAO, light grass.", "Medium: 88% resolution, 2048 shadows, bloom on.", "High: full resolution, 4096 shadows, bloom + SSAO, full grass."][int(Game.settings["quality"])], 15, Color(0.8, 0.83, 0.88)))
+	body.add_child(_wrap(["Low: 72% 3D resolution, 1024 shadows, no bloom, light grass.", "Medium: 88% resolution, 2048 shadows, bloom on.", "High: full resolution, 4096 shadows, bloom on, full grass."][int(Game.settings["quality"])], 15, Color(0.8, 0.83, 0.88), 680.0))
 	# move mode
 	body.add_child(_label("Move control", 22))
 	var mm_row := HBoxContainer.new()
@@ -298,6 +333,19 @@ func open_settings() -> void:
 			Game.set_setting("move_mode", m)
 			open_settings(), 20, Vector2(120, 50), str(Game.settings["move_mode"]) == m)
 		mm_row.add_child(mb)
+	body.add_child(_wrap("Tap: touch the ground to walk there, drag to look around. Joystick: drag the left stick to move, drag elsewhere to look." if str(Game.settings["move_mode"]) == "tap" else "Joystick: drag the left stick to move, drag elsewhere to look around.", 15, Color(0.8, 0.83, 0.88), 680.0))
+	# auto-attack
+	body.add_child(_label("Auto-attack", 22))
+	var aa_row := HBoxContainer.new()
+	aa_row.add_theme_constant_override("separation", 10)
+	body.add_child(aa_row)
+	for av in [true, false]:
+		var aa_label := "On" if av else "Off"
+		var ab := _button(aa_label, func():
+			Game.set_setting("auto_attack", av)
+			open_settings(), 20, Vector2(120, 50), bool(Game.settings.get("auto_attack", true)) == av)
+		aa_row.add_child(ab)
+	body.add_child(_wrap("On: the Wayfinder faces and strikes the nearest enemy in range automatically. Manual attacks still work. Tap an enemy to walk up to it.", 15, Color(0.8, 0.83, 0.88), 680.0))
 	# sliders
 	var sliders := [["music", "Music volume", 0.0, 1.0, 0.05], ["sfx", "Sound effects volume", 0.0, 1.0, 0.05], ["sens", "Camera sensitivity", 0.4, 2.0, 0.1]]
 	for sl in sliders:
@@ -325,9 +373,9 @@ func open_settings() -> void:
 	# reset save
 	body.add_child(_label("Danger zone", 20, Color(1.0, 0.6, 0.5)))
 	body.add_child(_button("Delete save data", func():
-		Game.delete_save()
-		Game.main.quit_to_title()
-		close_modal(), 18, Vector2(250, 48)))
+		confirm_action("Delete save data", "This permanently deletes your saved journey. It cannot be undone.", func():
+			Game.delete_save()
+			Game.main.quit_to_title(), "Delete"), 18, Vector2(250, 48)))
 	if title_shown:
 		title_screen.visible = false
 
