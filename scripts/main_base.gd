@@ -186,6 +186,7 @@ func _start_game(fresh: bool) -> void:
 	else:
 		sky.day = Game.day
 		sky.set_time(Game.day_time)
+	Game.apply_pending_secrets()
 	sky.set_weather("clear", true)
 	weather_timer = randf_range(70.0, 120.0)
 	surge_timer = 45.0
@@ -198,7 +199,7 @@ func _start_game(fresh: bool) -> void:
 	player.facing = 0.75
 	player.cam_yaw = 0.75
 	player.cam_pitch = 0.55
-	player.cam_dist = 8.0
+	player.cam_dist = 6.0
 	player.respawn(pos)
 	player.cam_initialized = false
 	amb_t = 0.0
@@ -206,6 +207,8 @@ func _start_game(fresh: bool) -> void:
 	update_music(true)
 	if fresh:
 		ui.show_banner("CAMP AURORA", "The Ember Covenant awaits")
+		Game.toast.emit("Tap the ground to move. Tap enemies to auto-attack.", "info")
+		Game.toast.emit("Brann waits by the campfire. Stand near him and tap USE.", "info")
 	else:
 		ui.show_banner("THE VALLEY CALLS", "Welcome back, Wayfinder")
 	Game.changed.emit()
@@ -326,8 +329,8 @@ func _build_content() -> void:
 
 	# signposts
 	var signs := [
-		["camp", "Camp Aurora", "Last hearth of the Wayfinders. Rest at the fire to heal, refill Ember Tonics and save your journey. Brann trades upgrades for coins, Starstone and Gloom Essence.", Vector2(-28.0, 139.0)],
-		["whisper", "Whisperwood Glade", "The old pines remember every Warden who walked beneath them. Light the beacon here to wake the forest.", Vector2(-109.0, 42.0)],
+		["camp", "Camp Aurora", "Last hearth of the Wayfinders. Rest at the fire to heal, refill Ember Tonics and save your journey. Brann trades upgrades for coins, Starstone and Gloom Essence. They say the valley hides eleven whispers for the curious: touch the rune stones, scratch the old dummy, and look where no path goes.", Vector2(-28.0, 139.0)],
+		["whisper", "Whisperwood Glade", "The old pines remember every Warden who walked beneath them. Light the beacon here to wake the forest. At the glade's north edge, a rune stone hums with the trees.", Vector2(-109.0, 42.0)],
 		["riven", "Riven Bridge", "The bridge held for three hundred years. It will hold for you. Cross here, or brave the current.", Vector2(13.0, 48.0)],
 		["ruins", "Ashen Ruins", "Where the Wardens kept the first flame. The stone sentinel still keeps its watch. Strike it until it staggers.", Vector2(-93.0, 77.0)],
 		["frost", "Frostpeak", "The highest beacon. Climb the long slope to the north-west and light it to wake the whole valley.", Vector2(-140.0, -104.0)],
@@ -340,6 +343,11 @@ func _build_content() -> void:
 		var sp: Vector2 = s[3]
 		_spawn_obj("sign", "sign_" + str(s[0]), world.ground_pos(sp.x, sp.y, -0.05), {"title": s[1], "text": s[2], "yaw": 0.0})
 
+	# hidden rune stones (Easter eggs, off the main path)
+	for rs in Game.RUNE_STONES:
+		var rp: Array = rs["pos"]
+		_spawn_obj("echo", str(rs["id"]), world.ground_pos(float(rp[0]), float(rp[1]), -0.05), {"title": rs["title"], "text": rs["text"]})
+
 	# guards and roamers
 	_spawn_guards_and_roamers()
 
@@ -348,6 +356,8 @@ func _build_camp() -> void:
 	var base := world.ground_pos(CAMPFIRE_POS.x, CAMPFIRE_POS.y)
 	# campfire
 	campfire = _spawn_obj("campfire", "campfire", base, {})
+	# cooking pot (a small secret waits in it for curious players)
+	_spawn_obj("stew", "stew", world.ground_pos(-32.2, 127.4, 0.0), {})
 	# Brann
 	_spawn_obj("npc", "brann", world.ground_pos(-25.2, 130.4), {})
 	# training dummy
@@ -640,7 +650,8 @@ func _update_interactables(_dt: float) -> void:
 			best_d = d
 			current_interact = o
 	if current_interact != null:
-		ui.set_prompt("[E]  " + current_interact.get_prompt(), true)
+		var key_hint := "" if OS.has_feature("mobile") else "[E]  "
+		ui.set_prompt(key_hint + current_interact.get_prompt(), true)
 	else:
 		ui.set_prompt("", false)
 
