@@ -62,6 +62,11 @@ func _ready() -> void:
 		"crystal_spire":
 			radius = 0.0
 			_build_crystal_spire()
+		"echo":
+			radius = 2.4
+			_build_echo()
+		"stew":
+			radius = 2.6
 
 
 func get_prompt() -> String:
@@ -90,6 +95,10 @@ func get_prompt() -> String:
 			return "Climb the vines" if not is_at_top() else ""
 		"gate":
 			return "Examine the seal" if not gate_open else ""
+		"echo":
+			return "" if Game.has_secret(obj_id) else "Touch the rune stone"
+		"stew":
+			return "" if Game.has_secret("stew") else "Inspect the cooking pot"
 	return ""
 
 
@@ -134,6 +143,10 @@ func interact() -> void:
 				Game.toast.emit("The seal is broken. The Caldera awaits.", "info")
 			else:
 				Game.toast.emit("Five flames unseal this gate. %d of 5 lit." % Game.beacons_lit(), "info")
+		"echo":
+			_touch_rune()
+		"stew":
+			_inspect_stew()
 
 
 # ------------------------------------------------------------- campfire
@@ -361,6 +374,8 @@ func collect() -> void:
 		Game.player.refresh_stats(false)
 	Game.notify("crystal", "", 1)
 	Game.changed.emit()
+	if not Game.in_title:
+		Game.save_game()
 
 
 # ---------------------------------------------------------------- sign
@@ -430,6 +445,74 @@ func on_hit(_dmg: float) -> void:
 	Game.audio.play_sfx("sfx_dummy_hit", -3.0, randf_range(0.9, 1.1))
 	Game.fx.burst(position + Vector3(0, 1.4, 0), "smoke", Color(0.62, 0.52, 0.34), 6, 2.0, 0.6, 0.35)
 	Game.notify("hit", "dummy", 1)
+	# The poor dummy keeps count. Curious players are rewarded.
+	var total := int(Game.flags.get("dummy_total", 0)) + 1
+	Game.flags["dummy_total"] = total
+	if total == 15:
+		Game.toast.emit("The old dummy creaks. It seems to remember every blow.", "info")
+	elif total == 40:
+		if Game.find_secret("dummy_patient", 12, 0):
+			Game.audio.play_sfx("sfx_levelup", -3.0)
+			Game.fx.burst(position + Vector3(0, 1.5, 0), "spark", Color(1.0, 0.84, 0.45), 22, 3.6, 0.9, 0.16)
+			Game.fx.floating_text(position + Vector3(0, 2.3, 0), "Secret: The Patient Dummy", Color(0.9, 0.78, 1.0), 30)
+	elif total == 100:
+		Game.toast.emit("The dummy has filed a formal complaint with Brann.", "info")
+
+
+# ------------------------------------------------------------ rune stone
+func _build_echo() -> void:
+	var found := Game.has_secret(obj_id)
+	var m_stone := Kit.pbr_mat("res://assets/textures/rock_albedo.png", "res://assets/textures/rock_normal.png", Color(0.40, 0.42, 0.46), 0.9, 0.7)
+	var m_base := Kit.pbr_mat("res://assets/textures/rock_albedo.png", "res://assets/textures/rock_normal.png", Color(0.28, 0.29, 0.33), 0.92, 0.6)
+	Kit.add_cyl(self, 0.62, 0.78, 0.28, Vector3(0, 0.14, 0), m_base, Vector3.ZERO, 9)
+	Kit.add_box(self, Vector3(0.62, 1.5, 0.34), Vector3(0, 0.98, 0), m_stone, Vector3(0, 0.4, 0.06))
+	Kit.add_box(self, Vector3(0.44, 0.22, 0.4), Vector3(0.03, 1.78, 0), m_stone, Vector3(0, 0.4, 0.24))
+	core_mat = Kit.mat(Color(0.45, 0.72, 1.0), 0.3, 0.0, Color(0.55, 0.78, 1.0), 2.2 if not found else 0.15)
+	var rune_a := Kit.add_box(self, Vector3(0.06, 0.46, 0.03), Vector3(0.0, 1.12, -0.185), core_mat, Vector3(0, 0.4, 0.0))
+	var rune_b := Kit.add_box(self, Vector3(0.30, 0.06, 0.03), Vector3(0.0, 0.92, -0.185), core_mat, Vector3(0, 0.4, 0.0))
+	var rune_c := Kit.add_box(self, Vector3(0.06, 0.34, 0.03), Vector3(0.13, 0.72, -0.17), core_mat, Vector3(0, 0.4, 0.0))
+	for rn in [rune_a, rune_b, rune_c]:
+		rn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	light = OmniLight3D.new()
+	light.position = Vector3(0, 1.3, 0)
+	light.light_color = Color(0.55, 0.78, 1.0)
+	light.light_energy = 1.6 if not found else 0.0
+	light.omni_range = 8.0
+	if not found:
+		add_child(light)
+	Game.world.add_collider(Vector2(position.x, position.z), 0.55, position.y + 1.9)
+
+
+func _touch_rune() -> void:
+	if Game.has_secret(obj_id):
+		return
+	var title_str := str(data.get("title", "Rune Stone"))
+	var text_str := str(data.get("text", ""))
+	Game.audio.play_sfx("sfx_crystal", -5.0, 0.8)
+	Game.fx.burst(position + Vector3(0, 1.2, 0), "spark", Color(0.55, 0.78, 1.0), 12, 2.4, 0.8, 0.16)
+	Game.ui.show_dialogue(title_str, text_str, func(): _claim_rune())
+
+
+func _claim_rune() -> void:
+	if Game.find_secret(obj_id, 6, 0):
+		Game.audio.play_sfx("sfx_levelup", -3.0)
+		Game.fx.burst(position + Vector3(0, 1.4, 0), "spark", Color(0.85, 0.75, 1.0), 24, 3.6, 0.9, 0.16)
+		Game.fx.floating_text(position + Vector3(0, 2.2, 0), "Secret: %s" % str(data.get("title", "")), Color(0.9, 0.78, 1.0), 30)
+	if core_mat != null:
+		core_mat.emission_energy_multiplier = 0.15
+	if light != null:
+		light.light_energy = 0.0
+
+
+# ------------------------------------------------------------- stew pot
+func _inspect_stew() -> void:
+	if Game.has_secret("stew"):
+		return
+	Game.audio.play_sfx("sfx_ui_open", -8.0)
+	Game.ui.show_dialogue("Brann's Cooking Pot", "The stew bubbles slowly. You can name every ingredient except one. Brann catches your eye and taps his nose. 'Family recipe,' he says. He does not elaborate. You feel oddly honoured.", func():
+		if Game.find_secret("stew", 10, 0):
+			Game.audio.play_sfx("sfx_coin", -4.0)
+			Game.fx.floating_text(position + Vector3(0, 1.8, 0), "+10 coins for the tip jar", Color(1.0, 0.86, 0.45), 30))
 
 
 # --------------------------------------------------------- watchtower
